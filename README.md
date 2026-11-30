@@ -7,4 +7,4 @@ Interactive map of where MIT ventures were born on campus, drawn on real MIT bui
 - Building profiles list every venture that left a building
 - `data-registry.csv`: the 279-row venture registry with origin flags
 
-Building footprints and numbers: © OpenStreetMap contributors (ODbL). Drag to pan; use + / − or double-click to zoom. NE43 is shown at an approximate location.
+Building footprints and numbers: © OpenStreetMap contributors (ODbL). Scroll or pinch to zoom, drag to move, double-click to zoom in, arrow keys and + / − when the map is focused. NE43 is shown at an approximate location.

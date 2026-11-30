@@ -24,7 +24,7 @@ h1{font-size:clamp(26px,3.4vw,40px);line-height:1.05;margin:0;font-weight:700;te
 .sub{color:var(--muted);margin:6px 0 0;max-width:62ch}
 .wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:8px max(4vw,16px) 28px;max-width:1500px}
 .mapbox{align-self:start;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
-#map{width:100%;height:auto;aspect-ratio:1800/1220;display:block;touch-action:none;cursor:grab}#map.drag{cursor:grabbing}.mscroll{position:relative}.zoom{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:4px}.zoom button{font:inherit;font-size:18px;width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.12)}.zoom button:hover{background:light-dark(#efece7,#2b2723)}.bldg:not(.has) path{transition:fill .15s}.bldg:not(.has):hover path{fill:var(--bldg)}
+#map{width:100%;height:auto;aspect-ratio:1800/1220;display:block;touch-action:none;cursor:grab}#map.drag{cursor:grabbing}.mscroll{position:relative}.zoom{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:4px}.zoom button{font:inherit;font-size:18px;width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.12)}.hint{position:absolute;left:10px;bottom:8px;margin:0;font-size:12px;color:var(--muted);background:color-mix(in srgb,var(--panel) 85%,transparent);padding:3px 8px;border-radius:6px;pointer-events:none}.zoom button:hover{background:light-dark(#efece7,#2b2723)}.bldg:not(.has) path{transition:fill .15s}.bldg:not(.has):hover path{fill:var(--bldg)}
 .controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px 14px;border-top:1px solid var(--line)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{font:inherit;font-size:14px;min-height:36px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
@@ -80,7 +80,7 @@ svg text{font-family:"Schibsted Grotesk",system-ui,sans-serif}
 </header>
 <div class="wrap">
   <section class="mapbox" aria-label="Campus map">
-    <div class="mscroll"><svg id="map" viewBox="-770 -680 1800 1220" role="img" aria-label="MIT campus map with venture badges on the buildings they came from"></svg><div class="zoom" role="group" aria-label="Map zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button><button id="zhome" aria-label="Reset view">&#8634;</button></div></div>
+    <div class="mscroll"><svg id="map" viewBox="-770 -680 1800 1220" role="img" aria-label="MIT campus map with venture badges on the buildings they came from"></svg><div class="zoom" role="group" aria-label="Map zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button><button id="zhome" aria-label="Reset view">&#8634;</button></div><p class="hint">Scroll or pinch to zoom · drag to move · double-click to zoom in</p></div>
     <div class="controls">
       <label class="yr" for="tiersel">Scale <select id="tiersel" class="sel"></select></label>
       <label class="yr">Founded by <input type="range" id="yr" min="1990" max="2026" step="1" value="2026"><b id="yrv">2026</b></label>
@@ -300,14 +300,31 @@ const yr=document.getElementById('yr'),yv=document.getElementById('yrv');
 yr.addEventListener('input',()=>{st.yr=+yr.value;yv.textContent=yr.value;draw()});
 const her=document.getElementById('heritage');
 her.addEventListener('click',()=>{st.her=!st.her;her.setAttribute('aria-pressed',st.her);draw()});
-function zoom(f,cx,cy){const nw=Math.min(2400,Math.max(260,vb.w*f));const r=nw/vb.w;cx=cx??vb.x+vb.w/2;cy=cy??vb.y+vb.h/2;vb={x:cx-(cx-vb.x)*r,y:cy-(cy-vb.y)*r,w:nw,h:vb.h*r};draw()}
+let zoom=function(f,cx,cy){const nw=Math.min(2400,Math.max(260,vb.w*f));const r=nw/vb.w;cx=cx??vb.x+vb.w/2;cy=cy??vb.y+vb.h/2;vb={x:cx-(cx-vb.x)*r,y:cy-(cy-vb.y)*r,w:nw,h:vb.h*r};draw()}
 document.getElementById('zin').onclick=()=>zoom(.7);document.getElementById('zout').onclick=()=>zoom(1/.7);document.getElementById('zhome').onclick=()=>{vb={...HOME};draw()};
 const toMap=(ev)=>{const r=svg.getBoundingClientRect();return{x:vb.x+(ev.clientX-r.left)/r.width*vb.w,y:vb.y+(ev.clientY-r.top)/r.height*vb.h}};
-svg.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();const m=toMap(e);zoom(e.deltaY>0?1.15:1/1.15,m.x,m.y)},{passive:false});
-svg.addEventListener('dblclick',e=>{const m=toMap(e);zoom(.6,m.x,m.y)});
-let drag=null,moved=false;svg.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,vb:{...vb}};moved=false});
-window.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!moved&&Math.hypot(dx,dy)<5)return;moved=true;svg.classList.add('drag');const r=svg.getBoundingClientRect();vb={...vb,x:drag.vb.x-dx/r.width*vb.w,y:drag.vb.y-dy/r.height*vb.h};svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`)});
-window.addEventListener('pointerup',()=>{if(drag&&moved){svg.classList.remove('drag');setTimeout(()=>moved=false,0)}drag=null});
+const BOUND={x0:-1250,y0:-900,x1:1400,y1:900};
+function clamp(v){const w=Math.min(v.w,BOUND.x1-BOUND.x0),h=v.h*w/v.w;return{x:Math.max(BOUND.x0,Math.min(BOUND.x1-w,v.x)),y:Math.max(BOUND.y0,Math.min(BOUND.y1-h,v.y)),w,h}}
+let raf=0;const redraw=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;draw()})};
+const setVB=()=>svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+function zoomAt(f,cx,cy,anim){const nw=Math.min(2600,Math.max(220,vb.w*f)),r=nw/vb.w;cx=cx??vb.x+vb.w/2;cy=cy??vb.y+vb.h/2;const to=clamp({x:cx-(cx-vb.x)*r,y:cy-(cy-vb.y)*r,w:nw,h:vb.h*r});
+ if(!anim){vb=to;redraw();return}const from={...vb},t0=performance.now(),D=220;const step=t=>{const q=Math.min(1,(t-t0)/D),e=1-Math.pow(1-q,3);vb={x:from.x+(to.x-from.x)*e,y:from.y+(to.y-from.y)*e,w:from.w+(to.w-from.w)*e,h:from.h+(to.h-from.h)*e};draw();if(q<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+zoom=(f,cx,cy)=>zoomAt(f,cx,cy,true);
+svg.addEventListener('wheel',e=>{e.preventDefault();const m=toMap(e);const d=e.deltaMode===1?e.deltaY*16:e.deltaY;zoomAt(Math.exp(d*(e.ctrlKey?.01:.0015)),m.x,m.y)},{passive:false});
+let lastC={t:0,x:0,y:0};svg.addEventListener('click',e=>{const t=performance.now();if(!moved&&t-lastC.t<350&&Math.hypot(e.clientX-lastC.x,e.clientY-lastC.y)<12){lastC.t=0;const m=toMap(e);zoomAt(e.shiftKey?1/.55:.55,m.x,m.y,true)}else lastC={t,x:e.clientX,y:e.clientY}},true);svg.addEventListener('dblclick',e=>e.preventDefault());
+const ptrs=new Map();let drag=null,moved=false,pinch=null;
+svg.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;
+ if(ptrs.size===1)drag={x:e.clientX,y:e.clientY,vb:{...vb}};
+ if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),vb:{...vb},m:toMap({clientX:(a.x+b.x)/2,clientY:(a.y+b.y)/2})};drag=null}});
+window.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});const r=svg.getBoundingClientRect();
+ if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y)||1;moved=true;vb=pinch.vb;zoomAt(pinch.d/d,pinch.m.x,pinch.m.y);return}
+ if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!moved&&Math.hypot(dx,dy)<5)return;
+ if(!moved){moved=true;svg.classList.add('drag');try{svg.setPointerCapture(e.pointerId)}catch(_){}}
+ vb=clamp({...vb,x:drag.vb.x-dx/r.width*vb.w,y:drag.vb.y-dy/r.height*vb.h});setVB()});
+const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(ptrs.size===0){if(moved){svg.classList.remove('drag');setTimeout(()=>moved=false,0)}drag=null}};
+window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
+svg.tabIndex=0;svg.addEventListener('keydown',e=>{if(e.target!==svg)return;const s=vb.w*.12;const mv={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,-s],ArrowDown:[0,s]}[e.key];
+ if(mv){e.preventDefault();vb=clamp({...vb,x:vb.x+mv[0],y:vb.y+mv[1]});setVB()}else if(e.key==='+'||e.key==='='){e.preventDefault();zoomAt(.7,null,null,true)}else if(e.key==='-'||e.key==='_'){e.preventDefault();zoomAt(1/.7,null,null,true)}else if(e.key==='0'){e.preventDefault();vb={...HOME};draw()}});
 svg.addEventListener('click',e=>{if(moved){e.stopImmediatePropagation()}},true);
 document.getElementById('tiertable').innerHTML=[1,2,3,4,5].map(t=>{const d=2*R(t);return `<tr><td><i class="sz${t===1?' ring':''}${t===5?' x':''}" style="width:${d}px;height:${d}px"></i></td><td><b>${tierTag(t)}</b><span class="d">${t<5?"Or by technology impact: "+TD[t][1].replace(/^or /,""):"Kept on the map for the lessons it holds"}.</span></td></tr>`}).join('');
 document.getElementById('key').innerHTML=Object.values(S).map(([n,c])=>`<span><i class="dot" style="background:${c}"></i>${esc(n)}</span>`).join('');
