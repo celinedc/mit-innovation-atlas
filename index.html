@@ -15,7 +15,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fbfaf8,#211e1b);--ink:light-dark(#151312,#f1ede7);
 --muted:light-dark(#5f5a54,#a8a199);--line:light-dark(#cfc9c1,#3a3530);--brick:light-dark(#c8371e,#ff7a5c);
---bldg:light-dark(#d8c7b6,#3a3129);--bldgOn:light-dark(#f1e3d6,#4a3a2c);--bldgEdge:light-dark(#a9a198,#4a443d);--bldgOff:light-dark(#e8e5e0,#24211e);--river:light-dark(#c9d6dc,#1d2a30);--street:light-dark(#f4f2ee,#24201d)}
+--bldg:light-dark(#d8c7b6,#3a3129);--bldgOn:light-dark(#f1e3d6,#4a3a2c);--bldgEdge:light-dark(#a9a198,#4a443d);--bldgOff:light-dark(#e8e5e0,#24211e);--fs:light-dark(#e4d7ec,#352b3d);--river:light-dark(#c9d6dc,#1d2a30);--street:light-dark(#f4f2ee,#24201d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
@@ -60,6 +60,9 @@ input[type=range]{accent-color:var(--brick);width:160px;height:36px}
 svg text{font-family:"Schibsted Grotesk",system-ui,sans-serif}
 .vicon{cursor:pointer;transition:opacity .2s}.bldg{cursor:pointer}.bldg:hover rect,.bldg:focus-visible rect{stroke:var(--ink)}.bldg:focus{outline:none}
 .more{cursor:pointer}.more:hover circle{stroke:var(--ink)}
+.by{margin:2px 0 6px;font-size:14px;font-weight:600;color:var(--ink);letter-spacing:.01em}
+.fs .fsh{fill:var(--fs)}.fsbtn rect{fill:var(--paper,#fff)}.fsbtn{cursor:pointer}.fsbtn:hover rect,.fsbtn:focus-visible rect{stroke:var(--ink)}.fsbtn:focus{outline:none}
+.hl{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--bldgEdge)}.hl li{padding:8px 2px;border-bottom:1px solid var(--bldgEdge)}.hl small{color:var(--muted);font-size:12.5px;line-height:1.35}
 .eyebrow{margin:0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .blist{list-style:none;margin:8px 0 0;padding:0;max-height:560px;overflow:auto;border-top:1px solid var(--bldgEdge)}
 .blist li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;align-items:start;padding:8px 2px;border-bottom:1px solid var(--bldgEdge);cursor:pointer}
@@ -75,6 +78,7 @@ svg text{font-family:"Schibsted Grotesk",system-ui,sans-serif}
 <header>
   <div>
     <h1>Where MIT ventures were born</h1>
+    <p class="by">Celine Christory · MIT Sloan MBA Candidate 2027</p>
     <p class="sub">MVP of the MIT Innovation Atlas campus map. Tap a badge or a name to see the venture; lines join buildings that founded a venture together.</p>
   </div>
 </header>
@@ -101,9 +105,9 @@ svg text{font-family:"Schibsted Grotesk",system-ui,sans-serif}
     <div class="card">
       <h2>Sectors</h2>
       <div class="key" id="key"></div>
-      <p class="note" style="margin-top:10px">Dashed ring: legacy link, not a research spinout. Building footprints from OpenStreetMap; darker buildings have ventures. Drag to pan, double-click or use + to zoom.</p>
+      <p class="note" style="margin-top:10px">Dashed ring: legacy link, not a research spinout. Lilac: fraternity and sorority houses; the pill in the river opens the houses in Back Bay. Building footprints from OpenStreetMap; darker buildings have ventures. Drag to pan, double-click or use + to zoom.</p>
     </div>
-    <p class="note">91 ventures: the 28 original records, 60 from the MIT TLO startup list and the Media Lab spinoff list, and 3 started in MIT dorm rooms. Public accounts of the dorm-room startups do not name the residence hall, so they sit on a shared “Dorm rooms” marker on West Campus. Each links to its source; a few marked "To verify" rest partly on inference. Buildings with more than six ventures show a +N badge; select the building for the full list. Footprints and building numbers come from OpenStreetMap (© OpenStreetMap contributors, ODbL). A venture is placed on its lab’s main building; the exact building within a department is still being verified. NE43 (545 Technology Square) is shown at an approximate spot. Badges are monograms, not company logos.</p>
+    <p class="note">91 ventures: the 28 original records, 60 from the MIT TLO startup list and the Media Lab spinoff list, and 3 started in MIT dorm rooms. Public accounts of the dorm-room startups do not name the residence hall, so they sit on a shared “Dorm rooms” marker on West Campus. Each links to its source; a few marked "To verify" rest partly on inference. Buildings with more than six ventures show a +N badge; select the building for the full list. Footprints and building numbers come from OpenStreetMap (© OpenStreetMap contributors, ODbL). A venture is placed on its lab’s main building; the exact building within a department is still being verified. NE43 (545 Technology Square), Delta Kappa Epsilon and Alpha Delta Phi are shown at approximate spots. Fraternity and sorority houses carry founder links from MIT’s Interfraternity Council and MechE; these are memberships, not founding locations. Badges are monograms, not company logos.</p>
   </aside>
 </div>
 <script>
@@ -118,6 +122,29 @@ B.push(mk('NE43','',[[100,-612],[140,-612],[140,-572],[100,-572],[100,-612]],{ap
 DESC['DORM']='MIT residence halls (the specific dorm is not named in public accounts)';
 B.push(mk('DORM','',[[-470,128],[-372,128],[-372,190],[-470,190],[-470,128]],{approx:1,dorm:1}));
 B.push(mk('LL','',[[-730,-560],[-630,-560],[-630,-516],[-730,-516],[-730,-560]],{offmap:1}));
+const MF='https://mitifc.com/why-join',SIPB='https://stuff.mit.edu/afs/sipb/project/www/OldFiles/root/activities/living_groups.html';
+const FS={
+ W51D:{h:[{n:'Kappa Sigma',a:'407 Memorial Drive, Cambridge',src:SIPB}]},
+ DKE:{h:[{n:'Delta Kappa Epsilon',a:'403 Memorial Drive, Cambridge',src:SIPB}],approx:1},
+ PBE:{h:[{n:'Phi Beta Epsilon',a:'Memorial Drive, Cambridge'}]},
+ TDC:{h:[{n:'Theta Delta Chi',a:'Memorial Drive, Cambridge'}]},
+ W51C:{h:[{n:'Pi Beta Phi (sorority)',a:'Memorial Drive, Cambridge'}]},
+ ADP:{h:[{n:'Alpha Delta Phi',a:'351 Massachusetts Avenue, Cambridge (Lamson Building)',src:'https://adp.mit.edu/house/',f:'Colin Angle (iRobot co-founder) lived here as a student. By his count, his fraternity brothers started five multimillion-dollar companies during his time in the house; the companies are not named in the source.',fsrc:'https://meche.mit.edu/node/4493',v:'irb'}],approx:1},
+ BB:{h:[
+  {n:'Tau Epsilon Phi (now Xi)',a:'253 Commonwealth Avenue, Boston',src:'https://xi.mit.edu/about',f:'Eric Wilhelm (\'99) and Colin Bulthaup (\'01), TEP members, later co-founded Squid Labs and Instructables. Both companies started after MIT, in Emeryville, CA.',fsrc:MF},
+  {n:'Delta Tau Delta',a:'416 Beacon Street, Boston (address from an older MIT listing)',src:SIPB,f:'David Welland (\'77), a member, co-founded Silicon Labs in Austin, TX.',fsrc:MF},
+  {n:'More than 20 other houses',a:'Back Bay, Boston, and Brookline. Examples: Sigma Phi Epsilon (518 Beacon St), Phi Kappa Theta (229 Commonwealth Ave), Zeta Psi (515 Beacon St)',src:SIPB}
+ ]}
+};
+const FSN={W51D:'Kappa Sigma',DKE:'Delta Kappa Epsilon',PBE:'Phi Beta Epsilon',TDC:'Theta Delta Chi',W51C:'Pi Beta Phi',ADP:'Alpha Delta Phi',BB:'Fraternity houses across the river'};
+[['W51D','-331,316 -317,309 -314,317 -311,315 -309,318 -306,327 -314,331 -316,327 -318,328 -324,321 -328,323 -331,316'],
+ ['W51C','-319,305 -314,317 -311,315 -308,323 -295,317 -298,310 -301,311 -302,308 -304,309 -305,306 -307,307 -311,301 -319,305'],
+ ['PBE','-287,292 -277,315 -267,310 -276,289 -279,290 -283,281 -288,284 -285,291 -287,292'],
+ ['TDC','-241,277 -234,295 -250,302 -258,283 -241,277'],
+ ['DKE','-298,302 -282,302 -282,322 -298,322 -298,302'],
+ ['ADP','-262,-232 -236,-232 -236,-210 -262,-210 -262,-232'],
+ ['BB','20,430 270,430 270,474 20,474 20,430']
+].forEach(([id,pt])=>{DESC[id]=FSN[id]+(id==='BB'?' (Back Bay, Boston, off map)':' house');B.push(mk(id,'',pt.split(' ').map(q=>q.split(',').map(Number)),Object.assign({fs:1},id==='BB'?{river:1}:{},FS[id].approx?{approx:1}:{})))});
 const S={sw:['Software and internet','#2f6db5'],rb:['Robotics and hardware','#7a4fb0'],en:['Energy and climate','#2e8b57'],bio:['Bio and health','#c2337a'],mat:['Materials and manufacturing','#b7791f'],el:['Electronics and photonics','#c8371e']};
 const T={1:'Over $1B revenue or $10B value',2:'$100M to $1B revenue, or $1B+ exit',3:'$10M to $100M revenue, or acquired',4:'Under $10M revenue, or venture-funded',5:'Ceased operations'};
 const TD={1:['Over $1B annual revenue or $10B market value','or created a product category used across an industry'],2:['$100M to $1B revenue, or an exit over $1B','or core technology embedded in widely sold products'],3:['$10M to $100M revenue, or acquired','or technology adopted by several customers or a standard'],4:['Under $10M revenue, or still venture-funded','or early adoption and pilots'],5:['Ceased operations','kept on the map for the lessons it holds']};
@@ -249,11 +276,14 @@ function base(){
  h+=`<text x="185" y="62" font-size="${11*k}" fill="var(--muted)" text-anchor="middle">Killian Ct</text>`;
  h+=`<text x="700" y="-520" font-size="${15*k}" font-weight="700" fill="var(--muted)">Kendall Square</text>`;
  h+=`<text x="-560" y="250" font-size="${14*k}" fill="var(--muted)">West Campus</text>`;
+ h+=`<text x="-286" y="348" font-size="${10*k}" fill="var(--muted)" text-anchor="middle">Fraternity houses</text>`;
+ h+=`<text x="-249" y="-238" font-size="${9.5*k}" fill="var(--muted)" text-anchor="middle">ADP</text>`;
  h+=`<text x="-470" y="-200" font-size="${14*k}" fill="var(--muted)">Northwest Campus</text>`;
  B.forEach(b=>{const n=V.filter(v=>v.b.includes(b.id)).length,on=st.bsel===b.id,has=n>0;
-  const fill=on?'var(--bldgOn)':has?'var(--bldg)':'var(--bldgOff)';const dash=b.approx||b.offmap?` stroke-dasharray="${4*k} ${3*k}"`:'';
-  h+=`<g class="bldg${has?' has':''}" data-b="${b.id}" tabindex="${has?0:-1}" role="button" aria-label="${esc(b.n)}, ${n} venture${n===1?'':'s'}"><title>${esc(b.n)}: ${n} venture${n===1?'':'s'}</title><path d="M${b.pts.map(p=>p.join(' ')).join(' L')}Z" fill="${fill}" stroke="${on?'var(--ink)':'var(--bldgEdge)'}" stroke-width="${(on?2:.8)*k}"${dash}/>`;
-  const sw=Math.min(b.w,b.h)/k,showLbl=!b.offmap&&(b.approx||sw>14&&(has||b.area/(k*k)>500));
+  if(b.river){const cx=(b.x+b.w/2);h+=`<g class="bldg fsbtn" data-b="${b.id}" tabindex="0" role="button" aria-label="Fraternity and sorority houses across the Charles River"><title>Fraternity houses across the river (Back Bay, Boston)</title><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${b.h/2}" fill="var(--fs)" stroke="${on?'var(--ink)':'var(--bldgEdge)'}" stroke-width="${(on?2:1)*k}"/><text x="${cx}" y="${b.y+b.h/2-2*k}" font-size="${11.5*k}" font-weight="700" text-anchor="middle" fill="var(--ink)" pointer-events="none">Fraternities across the river</text><text x="${cx}" y="${b.y+b.h/2+11*k}" font-size="${9.5*k}" text-anchor="middle" fill="var(--muted)" pointer-events="none">Back Bay, Boston · off map</text></g>`;return}
+  const fill=on?'var(--bldgOn)':has?'var(--bldg)':b.fs?'var(--fs)':'var(--bldgOff)';const dash=b.approx||b.offmap?` stroke-dasharray="${4*k} ${3*k}"`:'';
+  h+=`<g class="bldg${has?' has':''}" data-b="${b.id}" tabindex="${has||b.fs?0:-1}" role="button" aria-label="${esc(b.n)}, ${n} venture${n===1?'':'s'}"><title>${esc(b.n)}: ${n} venture${n===1?'':'s'}</title><path d="M${b.pts.map(p=>p.join(' ')).join(' L')}Z" fill="${fill}" stroke="${on?'var(--ink)':'var(--bldgEdge)'}" stroke-width="${(on?2:.8)*k}"${dash}/>`;
+  const sw=Math.min(b.w,b.h)/k,showLbl=!b.offmap&&!b.fs&&(b.approx||sw>14&&(has||b.area/(k*k)>500));
   if(showLbl){const fs=(has?11:9.5)*k,rws=has?Math.ceil(Math.min(n,CAP)/3):0,ly=has?b.cy+(rws/2)*27*k+fs*1.05:b.cy+fs*.35;h+=`<text x="${b.cx}" y="${ly}" font-size="${fs}" font-weight="${has?700:500}" text-anchor="middle" fill="${has?'var(--ink)':'var(--muted)'}" pointer-events="none">${esc(b.offmap?'Lincoln Lab':b.dorm?'Dorm rooms':b.id)}</text>`}
   h+=`</g>`});
  h+=rl;const ll=B.find(b=>b.id==='LL');h+=`<text x="${ll.cx}" y="${ll.y+ll.h+14*k}" font-size="${10.5*k}" text-anchor="middle" fill="var(--ink)" font-weight="700">Lincoln Laboratory</text><text x="${ll.cx}" y="${ll.y+ll.h+27*k}" font-size="${10*k}" text-anchor="middle" fill="var(--muted)">Lexington, off map</text>`;
@@ -278,6 +308,10 @@ function legend(vis){
  L.innerHTML=sorted.map(v=>{const shown=vis.includes(v);return `<li data-id="${v.id}" tabindex="0" class="${st.sel===v.id?'on':''}${shown?'':' dim'}"><span class="badge" style="background:${S[v.s][1]}">${esc(v.m)}</span><span class="nm">${esc(v.n)}<small>${esc(v.b.join(' + '))}</small></span><span class="meta">${v.y} ${tierTag(v.t,false)}</span></li>`}).join('')}
 function profile(){
  const el=document.getElementById('profile');const v=V.find(o=>o.id===st.sel);
+ if(!v&&st.bsel&&FS[st.bsel]){const b=B.find(o=>o.id===st.bsel),hs=FS[b.id].h,lk=u=>u?` <a href="${u}" target="_blank" rel="noopener">source</a>`:'';
+  el.innerHTML=`<p class="eyebrow">Living group${b.river?'s across the Charles':''}</p><h2>${esc(b.river?'Fraternity houses across the river':hs[0].n)}</h2><p>${b.river?'Most MIT fraternities, sororities and independent living groups are in Boston’s Back Bay and in Brookline, across the Charles River and off this map.':'A fraternity or sorority house on the Cambridge side of the river.'}${b.approx?' Position is approximate.':''}</p><ul class="hl">${hs.map(x=>`<li><b>${esc(x.n)}</b><br><small>${esc(x.a)}${lk(x.src)}</small>${x.f?`<br><small><b>Founders:</b> ${esc(x.f)}${lk(x.fsrc)}${x.v?` · <a href="#" data-v="${x.v}">see ${esc(V.find(o=>o.id===x.v).n)}</a>`:''}</small>`:''}</li>`).join('')}</ul><p class="note" style="margin-top:8px">These are membership links. No venture on this map is recorded as founded inside a fraternity house.</p><p style="margin-top:10px"><button class="chip" id="clr">Show all</button></p>`;
+  el.querySelectorAll('[data-v]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();select(a.dataset.v)}));
+  document.getElementById('clr').addEventListener('click',()=>{st.bsel=null;draw()});return}
  if(!v&&st.bsel){const b=B.find(o=>o.id===st.bsel),all=V.filter(o=>o.b.includes(b.id)).sort((a,c)=>a.y-c.y),shown=all.filter(visible),shared=all.filter(o=>o.b.length>1).length;
   const tech=o=>o.d.split(/(?<=\.)\s/)[0];
   el.innerHTML=`<p class="eyebrow">Building ${esc(b.id)}</p><h2>${esc(b.n)}</h2><p><strong>${all.length} startup${all.length===1?'':'s'}</strong> and the technolog${all.length===1?'y':'ies'} behind them left this building${shown.length<all.length?` (${shown.length} match the current filters)`:''}. ${shared?`${shared} also drew on another building.`:''}</p>`+
