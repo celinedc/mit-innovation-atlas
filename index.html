@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MIT Innovation Atlas MVP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a campus wayfinding sign, calm and exact, with a working map as the whole point
+   IDEA: the printed MIT campus map handed out at the info desk, annotated by a historian
+   PICTURE: a schematic campus with building blocks; venture badges sit on the buildings they came from
+   COLOUR and TYPE: stone ground, black ink, brick red accent, sector hues; Schibsted Grotesk throughout
+   LAYOUT: modest title, map large left, legend and profile right; stacks under 900px */
+:root{color-scheme:light dark;
+--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fbfaf8,#211e1b);--ink:light-dark(#151312,#f1ede7);
+--muted:light-dark(#5f5a54,#a8a199);--line:light-dark(#cfc9c1,#3a3530);--brick:light-dark(#c8371e,#ff7a5c);
+--bldg:light-dark(#d6d1ca,#2c2824);--bldgOn:light-dark(#f1e3d6,#4a3a2c);--bldgEdge:light-dark(#a9a198,#4a443d);--river:light-dark(#c9d6dc,#1d2a30);--street:light-dark(#f4f2ee,#24201d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+header{padding:20px max(4vw,16px) 8px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(26px,3.4vw,40px);line-height:1.05;margin:0;font-weight:700;text-wrap:balance}
+.sub{color:var(--muted);margin:6px 0 0;max-width:62ch}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:8px max(4vw,16px) 28px;max-width:1500px}
+.mapbox{align-self:start;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+#map{width:100%;height:auto;display:block;touch-action:manipulation}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px 14px;border-top:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:14px;min-height:36px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.chip:focus-visible,button:focus-visible,input:focus-visible,li:focus-visible{outline:2px solid var(--brick);outline-offset:2px}
+label.yr{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+input[type=range]{accent-color:var(--brick);width:160px;height:36px}
+.side{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card h2{font-size:15px;margin:0 0 8px;font-weight:700}
+#legend{list-style:none;margin:0;padding:0;max-height:420px;overflow:auto}#profile a{color:var(--brick)}
+#legend li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 4px;border-radius:8px;cursor:pointer;min-height:44px}
+#legend li:hover,#legend li.on{background:light-dark(#efece7,#2b2723)}
+#legend li.dim{opacity:.35}
+.badge{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:700;color:#fff}
+.meta{font-size:13px;color:var(--muted);white-space:nowrap}
+.nm{font-size:15px;line-height:1.2}.nm small{display:block;font-size:13px;color:var(--muted)}
+#profile p{margin:6px 0;font-size:15px}#profile dl{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:4px 10px;margin:8px 0 0;font-size:14px}
+#profile dt{color:var(--muted)}#profile dd{margin:0}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted)}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+.note{font-size:13px;color:var(--muted);margin:0}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.tier{display:inline-flex;align-items:baseline;gap:6px;vertical-align:middle}.pips{flex:none}
+.pips{display:inline-flex;gap:2px}.pips i{width:5px;height:12px;border-radius:1px;background:var(--line)}.pips i.on{background:var(--ink)}
+.tier.closed .tn{color:var(--muted)}.tier .tn{font-size:13px}
+.flabel{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-right:2px;align-self:center}
+.chip[aria-pressed=true] .pips i{background:color-mix(in srgb,var(--panel) 35%,transparent)}.chip[aria-pressed=true] .pips i.on{background:var(--panel)}
+.sel{font:inherit;font-size:14px;min-height:36px;padding:4px 32px 4px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;max-width:100%}
+.tiers{width:100%;border-collapse:collapse;font-size:13px;margin-top:4px}.tiers td{padding:7px 4px;border-top:1px solid var(--line);vertical-align:top}.tiers td:first-child{width:36px;text-align:center;padding-top:9px}
+.tiers b{display:block;font-weight:500;color:var(--ink);margin-bottom:2px}.tiers span.d{color:var(--muted)}
+.sz{display:inline-block;border-radius:50%;background:var(--muted)}.sz.ring{box-shadow:0 0 0 2px var(--panel),0 0 0 3.5px var(--muted)}.sz.x{opacity:.45}
+svg text{font-family:"Schibsted Grotesk",system-ui,sans-serif}
+.vicon{cursor:pointer;transition:opacity .2s}.bldg{cursor:pointer}.bldg:hover rect,.bldg:focus-visible rect{stroke:var(--ink)}.bldg:focus{outline:none}
+.more{cursor:pointer}.more:hover circle{stroke:var(--ink)}
+.eyebrow{margin:0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.blist{list-style:none;margin:8px 0 0;padding:0;max-height:560px;overflow:auto;border-top:1px solid var(--bldgEdge)}
+.blist li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;align-items:start;padding:8px 2px;border-bottom:1px solid var(--bldgEdge);cursor:pointer}
+.blist li:hover,.blist li:focus-visible{background:light-dark(#efece7,#2b2723);outline:none}.blist li.dim{opacity:.45}
+.blist small{color:var(--muted);font-size:12.5px;line-height:1.35}
+.vicon.dim,.link.dim{opacity:.12}
+@media(prefers-reduced-motion:reduce){.vicon{transition:none}}
+@media(max-width:600px){.mscroll{overflow-x:auto}.mscroll #map{width:760px;max-width:none}}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}#legend{max-height:none}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Where MIT ventures were born</h1>
+    <p class="sub">MVP of the MIT Innovation Atlas campus map. Tap a badge or a name to see the venture; lines join buildings that founded a venture together.</p>
+  </div>
+</header>
+<div class="wrap">
+  <section class="mapbox" aria-label="Campus map">
+    <div class="mscroll"><svg id="map" viewBox="0 0 1000 640" role="img" aria-label="Schematic MIT campus map with venture badges on buildings"></svg></div>
+    <div class="controls">
+      <label class="yr" for="tiersel">Scale <select id="tiersel" class="sel"></select></label>
+      <label class="yr">Founded by <input type="range" id="yr" min="1990" max="2026" step="1" value="2026"><b id="yrv">2026</b></label>
+      <button class="chip" id="heritage" aria-pressed="true">Heritage pre-1990</button>
+    </div>
+  </section>
+  <aside class="side">
+    <div class="card" id="profile" aria-live="polite"></div>
+    <div class="card">
+      <h2>Legend</h2>
+      <ul id="legend"></ul>
+    </div>
+    <div class="card">
+      <h2>Scale tiers</h2>
+      <table class="tiers" id="tiertable"></table>
+      <p class="note" style="margin-top:8px">Each venture is placed by revenue, value or exit, or by the reach of its technology where that ranks it higher. Badge size follows the tier, and the top tier carries an outer ring. Thresholds are proposed and await advisory review.</p>
+    </div>
+    <div class="card">
+      <h2>Sectors</h2>
+      <div class="key" id="key"></div>
+      <p class="note" style="margin-top:10px">Dashed line or ring: legacy link, not a research spinout. Map is schematic, not to scale.</p>
+    </div>
+    <p class="note">88 ventures: the 28 original records plus 60 from the MIT TLO startup list and the Media Lab spinoff list. Each links to its source; a few marked "To verify" rest partly on inference. Buildings with more than six ventures show a +N badge; select the building for the full list. Building positions inside each department are approximate; badges are monograms, not company logos.</p>
+  </aside>
+</div>
+<script>
+{
+const B=[
+ {id:'7',x:392,y:388,w:44,h:44,n:'Building 7 (Lobby 7)'},
+ {id:'3',x:442,y:398,w:52,h:30,n:'Building 3 area (Mechanical Engineering, approx.)'},
+ {id:'10',x:500,y:388,w:58,h:46,n:'Building 10 (Great Dome)'},
+ {id:'4',x:564,y:398,w:52,h:30,n:'Building 4 (Edgerton strobe lab, approx.)'},
+ {id:'1',x:452,y:466,w:40,h:58,n:'Building 1'},
+ {id:'2',x:570,y:466,w:40,h:58,n:'Building 2 (Mathematics)'},
+ {id:'8',x:622,y:398,w:40,h:30,n:'Building 8'},
+ {id:'54',x:676,y:470,w:30,h:52,n:'Building 54 (Green Building)'},
+ {id:'16',x:668,y:392,w:62,h:40,n:'Buildings 16 / 56 / 66 (incl. Biological Engineering, approx.)'},
+ {id:'9',x:404,y:318,w:44,h:40,n:'Building 9 (Urban Studies; Senseable City Lab)'},
+ {id:'13',x:480,y:322,w:64,h:36,n:'Building 13 / 12 (Materials Science labs; MIT.nano, approx.)'},
+ {id:'26',x:556,y:322,w:40,h:36,n:'Building 26 (Physics, approx.)'},
+ {id:'36',x:604,y:322,w:40,h:36,n:'Buildings 36 / 38 / 39 (RLE, EECS, Microsystems Technology Labs, approx.)'},
+ {id:'18',x:724,y:470,w:44,h:44,n:'Building 18 (Chemistry, approx.)'},
+ {id:'46',x:530,y:236,w:56,h:44,n:'Building 46 (Brain and Cognitive Sciences)'},
+ {id:'32',x:620,y:226,w:62,h:52,n:'Building 32 (Stata Center: CSAIL, LIDS; site of Building 20 before 1998)'},
+ {id:'68',x:704,y:300,w:44,h:36,n:'Building 68 (Biology)'},
+ {id:'76',x:770,y:262,w:50,h:40,n:'Building 76 (Koch Institute; Langer and Sharp labs, approx.)'},
+ {id:'NE43',x:520,y:100,w:60,h:46,n:'NE43, 545 Technology Square (AI Lab and LCS until 2004)'},
+ {id:'NE47',x:600,y:100,w:50,h:46,n:'NE47, Technology Square (Institute for Soldier Nanotechnologies, approx.)'},
+ {id:'WI',x:700,y:150,w:48,h:40,n:'Whitehead Institute (Kendall Square)'},
+ {id:'NW17',x:228,y:150,w:62,h:44,n:'NW13 / NW17 (Nuclear Science and Engineering; Plasma Science and Fusion Center)'},
+ {id:'LL',x:40,y:40,w:96,h:40,n:'MIT Lincoln Laboratory, Lexington (off map)'},
+ {id:'E15',x:802,y:360,w:62,h:46,n:'E14 / E15 (Media Lab)'},
+ {id:'E40',x:870,y:300,w:44,h:36,n:'E40 (Trust Center)'},
+ {id:'E19',x:930,y:290,w:46,h:36,n:'E19 (MIT Energy Initiative, approx.)'},
+ {id:'E38',x:820,y:196,w:46,h:40,n:'E38, 292 Main Street (now iHQ and the Welcome Center)'},
+ {id:'E52',x:880,y:452,w:50,h:42,n:'E52 (Sloan, before 2010)'},
+ {id:'E62',x:930,y:386,w:48,h:44,n:'E62 (Sloan, from 2010)'},
+ {id:'W20',x:270,y:404,w:50,h:42,n:'W20 (Student Center)'},
+ {id:'W16',x:232,y:470,w:44,h:36,n:'W16 (Kresge)'}
+];
+const S={sw:['Software and internet','#2f6db5'],rb:['Robotics and hardware','#7a4fb0'],en:['Energy and climate','#2e8b57'],bio:['Bio and health','#c2337a'],mat:['Materials and manufacturing','#b7791f'],el:['Electronics and photonics','#c8371e']};
+const T={1:'Over $1B revenue or $10B value',2:'$100M to $1B revenue, or $1B+ exit',3:'$10M to $100M revenue, or acquired',4:'Under $10M revenue, or venture-funded',5:'Ceased operations'};
+const TD={1:['Over $1B annual revenue or $10B market value','or created a product category used across an industry'],2:['$100M to $1B revenue, or an exit over $1B','or core technology embedded in widely sold products'],3:['$10M to $100M revenue, or acquired','or technology adopted by several customers or a standard'],4:['Under $10M revenue, or still venture-funded','or early adoption and pilots'],5:['Ceased operations','kept on the map for the lessons it holds']};
+const pips=t=>`<span class="pips" aria-hidden="true">${[1,2,3,4].map(i=>`<i class="${t<5&&i<=5-t?'on':''}"></i>`).join('')}</span>`;
+const tierTag=(t,lbl=true)=>`<span class="tier${t===5?' closed':''}" title="${T[t]}: ${TD[t][0]}">${pips(t)}${lbl?`<span class="tn">${T[t]}</span>`:`<span class="sr">${T[t]}</span>`}</span>`;
+const V=[
+ {id:'ray',n:'Raytheon',m:'RA',y:1922,t:1,s:'el',k:'Faculty co-founder (heritage)',b:['E38'],h:1,lab:'Electrical Engineering',p:'Vannevar Bush (MIT EE professor), Laurence Marshall, Charles G. Smith',pr:'',d:'Founded in 1922 at 292 Main Street, the building that now houses MIT iHQ.',src:'https://historycambridge.org/innovation/Microwaves.html',v:1},
+ {id:'egg',n:'EG&G',m:'EG',y:1931,t:1,s:'el',k:'Faculty and student-founded (heritage)',b:['4'],h:1,lab:'Electrical Engineering (Edgerton strobe lab)',p:'Harold Edgerton (professor), Kenneth Germeshausen (graduate student), Herbert Grier (joined 1934)',pr:'Industrial consulting',d:'Consulting partnership from 1931, incorporated 1947. Edgerton used consulting work to keep his students employed during the Depression.',src:'https://mitmuseum.mit.edu/collections/organization/edgerton-germeshausen-and-grier-inc.-10548',v:1},
+ {id:'ti',n:'Texas Instruments',m:'TI',y:1930,t:1,s:'el',k:'Alumnus co-founder; campus link is a gift (legacy)',b:['54'],h:1,leg:1,lab:'Alumnus: Cecil H. Green (SB, SM Electrical Engineering)',p:'Cecil H. Green (joined GSI in 1930; co-founded TI in 1951 with McDermott, Jonsson, Haggerty)',pr:'',d:'Began in 1930 as Geophysical Service Inc., an oil exploration company; renamed Texas Instruments in 1951. Green, an MIT alumnus who had earlier worked at Raytheon, gave MIT the Green Building (54), dedicated 1964. Drawn dashed: a gift and name, not a research origin.',src:'https://news.mit.edu/2003/green',v:1},
+ {id:'dec',n:'Digital Equipment',m:'DE',y:1957,t:1,s:'el',k:'Lab staff spinout (heritage)',b:['LL'],h:1,lab:'MIT Lincoln Laboratory (TX-0, TX-2)',p:'Ken Olsen, Harlan Anderson',pr:'American Research and Development (Doriot)',d:'Engineers from Lincoln Laboratory, funded by AR&D, the venture firm born from Harvard and MIT.',src:'https://www.computerhistory.org/revolution/story/335',v:1},
+ {id:'bose',n:'Bose',m:'BO',y:1964,t:1,s:'el',k:'Faculty-founded (heritage)',b:['32'],h:1,lab:'Electrical Engineering; Research Laboratory of Electronics (then Building 20)',p:'Amar Bose (professor); angel funding from his advisor Y. W. Lee',pr:'',d:'Grew from Bose\'s acoustics research. Building 20, home of RLE, stood where Stata is now. Majority of non-voting shares later donated to MIT.',src:'https://en.wikipedia.org/wiki/Bose_Corporation',v:1},
+ {id:'irb',n:'iRobot',m:'iR',y:1990,t:2,s:'rb',k:'Faculty and student-founded',b:['NE43'],lab:'Artificial Intelligence Laboratory',p:'Rodney Brooks (professor), Colin Angle, Helen Greiner (students)',pr:'',d:'Practical robots from the AI Lab; later the Roomba.',src:'https://en.wikipedia.org/wiki/IRobot',v:1},
+ {id:'bd',n:'Boston Dynamics',m:'BD',y:1992,t:2,s:'rb',k:'Faculty-founded',b:['NE43'],lab:'Leg Laboratory (EECS)',p:'Marc Raibert (professor), Robert Playter (PhD student), Nancy Cornelius',pr:'',d:'Dynamic legged robots, spun out of the Leg Lab.',src:'https://bostondynamics.com/?p=1332',v:1},
+ {id:'ein',n:'E Ink',m:'EI',y:1997,t:2,s:'el',k:'Faculty and student-founded',b:['E15'],lab:'Media Lab',p:'Joseph Jacobson (professor), JD Albert and Barrett Comiskey (undergraduates), Russ Wilcox, Jerome Rubin',pr:'',d:'Electronic paper behind Kindle-style e-readers. Modest revenue, category-creating impact.',src:'https://www.media.mit.edu/articles/how-e-ink-developed-full-color-e-paper',v:1},
+ {id:'aka',n:'Akamai',m:'AK',y:1998,t:1,s:'sw',k:'Faculty and student-founded, licensed IP',b:['2','NE43','E52'],lab:'Mathematics; Laboratory for Computer Science; Sloan',p:'Tom Leighton (professor), Danny Lewin (graduate student), Sloan students Preetish Nijhawan and Jonathan Seelig',pr:'MIT $50K (1998 finalist); TLO exclusive license',d:'Content delivery from LCS algorithms research. Three buildings: Math, LCS and Sloan.',src:'https://akamai.com/us/en/about/company-history.jsp',v:1},
+ {id:'a123',n:'A123 Systems',m:'A1',y:2001,t:3,s:'en',k:'Faculty co-founder with outside entrepreneur',b:['13'],lab:'Materials Science and Engineering (Chiang lab)',p:'Yet-Ming Chiang (professor), Ric Fulop, Bart Riley',pr:'',d:'Lithium-ion batteries from MIT nanophosphate research. Fulop cold-called professors to find a technology.',src:'https://www.technologyreview.com/2008/04/22/220994/an-electrifying-startup-2/amp/',v:1},
+ {id:'aln',n:'Alnylam',m:'AL',y:2002,t:2,s:'bio',k:'Faculty and postdoc-founded',b:['76','WI'],lab:'Biology; Whitehead Institute',p:'Phillip Sharp, David Bartel, Paul Schimmel (professors); Thomas Tuschl, Phillip Zamore (former postdocs)',pr:'Patents co-owned by MIT, Whitehead, Max Planck, UMass',d:'RNAi therapeutics. A multi-institution origin anchored in MIT Biology and Whitehead.',src:'https://news.mit.edu/2024/alnylam-pharmaceuticals-turns-rnai-research-into-impactful-new-treatments-0513',v:1},
+ {id:'hub',n:'HubSpot',m:'HS',y:2006,t:1,s:'sw',k:'Student-founded',b:['E52'],lab:'Sloan School of Management',p:'Brian Halligan (MBA \'05), Dharmesh Shah (SM \'06)',pr:'MIT business plan competition (stage reported differently by source)',d:'Inbound marketing software. Founders met at an MIT event in 2004.',src:'https://www.technologyreview.com/2015/08/18/166687/staying-in-the-neighborhood/amp/',v:1},
+ {id:'wit',n:'WiTricity',m:'WT',y:2007,t:3,s:'el',k:'Faculty-founded',b:['26','NE47'],lab:'Physics; EECS; Institute for Soldier Nanotechnologies',p:'Marin Soljacic, John Joannopoulos, Peter Fisher (professors); Andre Kurs, Aristeidis Karalis, Robert Moffatt',pr:'',d:'Wireless power from a 2007 Physics, EECS and ISN experiment.',src:'https://news.mit.edu/2007/wireless-0607',v:1},
+ {id:'gin',n:'Ginkgo Bioworks',m:'GB',y:2008,t:2,s:'bio',k:'Faculty and student-founded',b:['32','16'],lab:'CSAIL (Knight lab); Biological Engineering (Endy lab)',p:'Tom Knight (CSAIL); Jason Kelly, Reshma Shetty, Barry Canton, Austin Che (PhDs \'08)',pr:'',d:'Shetty and Che worked in Knight\'s lab; Kelly and Canton in Endy\'s. Two labs, one company.',src:'https://news.mit.edu/2016/startup-ginkgo-bioworks-engineered-yeast-0825',v:1},
+ {id:'aff',n:'Affectiva',m:'AF',y:2009,t:3,s:'sw',k:'Faculty and postdoc-founded',b:['E15'],lab:'Media Lab (Affective Computing Group)',p:'Rosalind Picard (professor), Rana el Kaliouby (postdoc)',pr:'',d:'Emotion AI; acquired by Smart Eye in 2021.',src:'https://news.mit.edu/2014/with-emotion-tracking-software-affectiva-attracts-clients-mood-aware-internet-0731',v:1},
+ {id:'mod',n:'Moderna',m:'MO',y:2010,t:1,s:'bio',k:'Faculty co-founder; technology from Harvard',b:['76'],lab:'Langer Lab (Chemical Engineering)',p:'Robert Langer (MIT), with Derrick Rossi, Kenneth Chien, Timothy Springer (Harvard) and Noubar Afeyan (Flagship)',pr:'Flagship incubation',d:'mRNA medicines. The core research came from Rossi\'s Harvard lab; MIT\'s link is Langer.',src:'https://hsci.harvard.edu/news/hsci-supports-high-risk-research-leads-new-class-therapeutics',v:1},
+ {id:'amb',n:'Ambri',m:'AM',y:2010,t:4,s:'en',k:'Faculty and student-founded',b:['13'],lab:'Materials Science and Engineering (Sadoway lab)',p:'Donald Sadoway (professor), David Bradwell (MEng \'06, PhD \'11), Luis Ortiz',pr:'MIT Energy Initiative; Deshpande Center',d:'Liquid metal grid batteries; Bradwell joined as a master\'s student needing a thesis.',src:'https://news.mit.edu/2014/spinoff-ambri-liquid-metal-battery-will-revolutionize-energy-storage-0903',v:1},
+ {id:'meraki',n:'Meraki',m:'MK',y:2006,t:2,s:'sw',k:'Student-founded (research spinout)',b:['32'],lab:'CSAIL (Roofnet project, Robert Morris)',p:'Sanjit Biswas, John Bicket, Hans Robertson (CSAIL PhD students); advisor Robert Morris',pr:'',d:'Grew out of Roofnet, a rooftop Wi-Fi mesh network across Cambridge. Acquired by Cisco for $1.2B in 2012. Biswas and Bicket later founded Samsara.',src:'https://news.mit.edu/2013/csail-launches-entrepreneurship-initiative',v:1},
+{id:'cmt',n:'Cambridge Mobile Telematics',m:'CM',y:2010,t:2,s:'sw',k:'Faculty-founded',b:['32'],lab:'CSAIL (CarTel project)',p:'Hari Balakrishnan, Sam Madden (professors), Bill Powers',pr:'',d:'Smartphone driving telematics from the CarTel project (2005 to 2010).',src:'https://cap.csail.mit.edu/engage/spotlights/cambridge-mobile-telematics',v:1},
+ {id:'frm',n:'Formlabs',m:'FL',y:2011,t:2,s:'rb',k:'Student-founded',b:['E15'],lab:'Media Lab (Center for Bits and Atoms)',p:'Max Lobovsky, David Cranor, Natan Linder (SM \'11)',pr:'How to Make (almost) Anything; Venture Mentoring Service; Trust Center',d:'Desktop stereolithography; the founders met in Neil Gershenfeld\'s class.',src:'https://news.mit.edu/2014/affordable-precision-3-d-printing-pros-0603',v:1},
+ {id:'lg',n:'LiquiGlide',m:'LG',y:2012,t:4,s:'mat',k:'Faculty and student-founded',b:['3'],lab:'Mechanical Engineering (Varanasi group)',p:'Kripa Varanasi (professor), Dave Smith (SM \'11); team incl. Love, Paxson, Solomon, Dhiman',pr:'MIT $100K 2012 runner-up and Audience Choice; MassChallenge',d:'Slippery coatings that grew from pipeline and anti-icing research.',src:'https://news.mit.edu/2015/liquiglide-condiments-0630',v:1},
+ {id:'bm',n:'Boston Metal',m:'BM',y:2012,t:4,s:'mat',k:'Faculty-founded',b:['13'],lab:'Materials Science and Engineering (Sadoway lab)',p:'Donald Sadoway, Antoine Allanore (professors), James Yurko (PhD \'01)',pr:'Deshpande Center; The Engine',d:'Molten oxide electrolysis for emissions-free steel. Some sources give 2013 as the founding year.',src:'https://news.mit.edu/2024/mit-spinout-boston-metal-makes-steel-with-electricity-0522',v:1},
+ {id:'pp',n:'PillPack',m:'PP',y:2013,t:2,s:'bio',k:'Student-founded, cross-institution',b:['E62'],lab:'Sloan School of Management',p:'Elliot Cohen (Sloan MBA), TJ Parker (Mass. College of Pharmacy)',pr:'MIT $100K (met 2010); Hacking Medicine (won 2012); Trust Center',d:'Online pharmacy; acquired by Amazon for about $1 billion (reported).',src:'https://mitsloan.mit.edu/ideas-made-to-matter/a-redesigned-pharmacy-pillpack-gains-traction',v:1},
+ {id:'dm',n:'Desktop Metal',m:'DM',y:2015,t:2,s:'mat',k:'Faculty co-founders with alumnus entrepreneur',b:['3','13'],lab:'Mechanical Engineering; Materials Science and Engineering',p:'Ely Sachs, A. John Hart (MechE), Yet-Ming Chiang, Christopher Schuh (DMSE); Ric Fulop (MBA \'06), Jonah Myerberg, Rick Chin',pr:'',d:'Metal 3D printing. Four professors from two departments plus a repeat founder from A123.',src:'https://news.mit.edu/2018/desktop-metal-3-d-printing-production-studio-1004',v:1},
+ {id:'bio',n:'Biobot Analytics',m:'BB',y:2017,t:4,s:'bio',k:'Student and research fellow-founded',b:['9','16'],lab:'Senseable City Lab (Urban Studies); Alm Lab (Biological Engineering)',p:'Mariana Matus (PhD \'18), Newsha Ghaeli (research fellow); professors Carlo Ratti and Eric Alm',pr:'MIT fuse; IDEAS 2017; MITdesignX',d:'Wastewater epidemiology from the Underworlds project: an architect and a computational biologist.',src:'https://innovation.mit.edu/pathway-post/biobot-labs/',v:1},
+ {id:'fe',n:'Form Energy',m:'FE',y:2017,t:2,s:'en',k:'Faculty co-founder with outside team',b:['13'],lab:'Materials Science and Engineering (Chiang lab)',p:'Yet-Ming Chiang (professor), William Woodford (PhD \'13), Marco Ferrara (SM \'06, PhD \'08), Mateo Jaramillo, Ted Wiley',pr:'The Engine (investor)',d:'Iron-air multi-day batteries. Chiang\'s fourth spinout, with A123 and Desktop Metal on the same lineage.',src:'https://energy.mit.edu/?p=40190',v:1},
+ {id:'lm',n:'Lightmatter',m:'LM',y:2017,t:2,s:'el',k:'Student-founded, licensed IP',b:['36','E62'],lab:'EECS (Englund Quantum Photonics Lab); Sloan',p:'Nicholas Harris (PhD \'17), Darius Bunandar (PhD \'18), Thomas Graham (MBA \'18); advisor Dirk Englund',pr:'MIT $100K 2017 winner; Harvard President\'s Innovation Challenge',d:'Photonic computing: two lab PhDs plus a Sloan MBA.',src:'https://news.mit.edu/2024/startup-lightmatter-accelerates-progress-toward-light-speed-computing-0301',v:1},
+ {id:'cfs',n:'Commonwealth Fusion',m:'CF',y:2018,t:2,s:'en',k:'Faculty and student-founded',b:['NW17'],lab:'Plasma Science and Fusion Center; Nuclear Science and Engineering',p:'Dennis Whyte, Martin Greenwald, Zach Hartwig; Bob Mumgaard, Dan Brunner, Brandon Sorbom (PhDs)',pr:'Class 22.63 (2012), where the design began',d:'Compact fusion with high-temperature superconducting magnets. Began as a class design challenge.',src:'https://news.mit.edu/2018/mit-newly-formed-company-launch-novel-approach-fusion-power-0309',v:1},
+ {"id": "cthz", "n": "Cambridge Terahertz", "m": "CT", "y": 2025, "t": 4, "s": "el", "k": "Alumnus-founded, licensed IP", "b": ["36"], "lab": "EECS; Terahertz Integrated Electronics Group (Ruonan Han) in MTL", "p": "Nathan Monroe (PhD 2022, founder and CEO); Anand Dixit (Stanford PhD, co-founder)", "pr": "", "d": "Chip-scale terahertz imaging that sees through clothing and packages.", "src": "https://hangroup.mit.edu/people/alumni/nathan-monroe/", "v": 1, "nw": 1},
+ {"id": "coflo", "n": "CoFlo Medical", "m": "CO", "y": 2022, "t": 4, "s": "bio", "k": "Faculty and student-founded", "b": ["3"], "lab": "Mechanical Engineering (Varanasi lab)", "p": "Simon Rufer (student); Vishnu Jayaprakash (PhD 2021); Kripa Varanasi (professor)", "pr": "", "d": "Device that injects viscous biologic drugs far faster.", "src": "https://mitsloan.mit.edu/node/49565", "v": 1, "nw": 1},
+ {"id": "g5", "n": "G5 Labs", "m": "G5", "y": 2026, "t": 4, "s": "sw", "k": "Faculty-founded, licensed IP", "b": ["32"], "lab": "CSAIL (Kraska group)", "p": "Tim Kraska (professor, CEO), with MIT PhDs", "pr": "", "d": "Compiler that treats natural-language intent as source code.", "src": "https://pulse2.com/g5-labs-raises-14-million-seed-round/", "v": 1, "nw": 1},
+ {"id": "mgn", "n": "Magnendo", "m": "MG", "y": 2024, "t": 4, "s": "bio", "k": "Postdoc-founded, licensed IP", "b": ["3"], "lab": "Mechanical Engineering (Zhao lab, Robo-thread); Deshpande Center 2021 grant", "p": "Yoonho Kim (PhD, founder and CEO); Miki Rosenberg (co-founder)", "pr": "", "d": "Magnetic robotic navigation for stroke procedures.", "src": "https://deshpande.mit.edu/spinouts/magnendo", "v": 1, "nw": 1},
+ {"id": "mtx", "n": "Matrisome Bio", "m": "MB", "y": 2023, "t": 4, "s": "bio", "k": "Faculty and research-scientist-founded", "b": ["76", "68"], "lab": "Biology / Koch Institute (Hynes lab), with Bhatia lab (IMES, EECS)", "p": "Noor Jailkhani (Koch Institute research scientist, CEO); Richard Hynes (professor); Sangeeta Bhatia (professor)", "pr": "", "d": "Therapies that target the extracellular matrix around tumors.", "src": "https://engineventures.com/companies/matrisome-bio", "v": 1, "nw": 1},
+ {"id": "vsemi", "n": "Vertical Semiconductor", "m": "VS", "y": 2024, "t": 4, "s": "el", "k": "Faculty and student-founded, licensed IP", "b": ["36", "E62"], "lab": "EECS; Palacios Group (GaN) in MTL", "p": "Cynthia Liao (Sloan Fellows MBA, CEO); Josh Perozek (PhD, CTO); Tomás Palacios (professor)", "pr": "", "d": "Vertical gallium nitride transistors for AI data-center power.", "src": "https://compoundsemiconductor.net/article/122797/The_vertical_GaN_transistor_Time_for_take-off", "v": 1, "nw": 1},
+ {"id": "perc", "n": "Perceptra", "m": "PE", "y": 2021, "t": 4, "s": "el", "k": "Researcher-founded, licensed IP", "b": ["36"], "lab": "RLE / EECS photonics (Ram group, inferred; not confirmed)", "p": "Amir Atabaki (former MIT photonics researcher, CEO and co-founder)", "pr": "", "d": "Photonic-chip Raman sensors for chemical monitoring.", "src": "https://www.semiconductor-today.com/news_items/2026/jan/perceptra-090126.shtml", "v": 0, "nw": 1},
+ {"id": "vw", "n": "VectorWave", "m": "VW", "y": 2024, "t": 4, "s": "el", "k": "Alumnus-founded", "b": ["36"], "lab": "EECS; Quantum Photonics and AI Group (Englund) in RLE", "p": "Ronald Davis III (SB, SM, PhD; founder)", "pr": "", "d": "Analog AI hardware for wireless signal processing.", "src": "https://pulse2.com/vectorwave-2-5-million-raised-for-transforming-electromagnetic-spectrum", "v": 1, "nw": 1},
+ {"id": "acts", "n": "Active Surfaces", "m": "AS", "y": 2022, "t": 4, "s": "en", "k": "Student-founded, licensed IP", "b": ["36", "E62"], "lab": "EECS / RLE (Bulović Organic and Nanostructured Electronics lab, inferred from thin-film solar work); LGO", "p": "Shiv Bhakta (MBA/SM 2024, LGO); Richard Swartwout (SM 2018, PhD 2021)", "pr": "", "d": "Ultrathin peel-and-stick solar panels.", "src": "https://news.mit.edu/news-clip/boston-globe-1531", "v": 1, "nw": 1},
+ {"id": "ets", "n": "Electrified Thermal Solutions", "m": "ET", "y": 2021, "t": 4, "s": "en", "k": "Alumnus and research-scientist-founded, licensed IP", "b": ["NW17"], "lab": "Nuclear Science and Engineering (Forsberg)", "p": "Daniel Stack (SM 2017, PhD 2021, CEO); Joey Kabel (co-founder); advisor Charles Forsberg (research scientist, co-inventor)", "pr": "", "d": "Electrically conductive firebricks that store industrial heat.", "src": "https://news.mit.edu/2024/electrified-thermal-decarbonizes-heavy-industry-with-thermal-batteries-1126", "v": 1, "nw": 1},
+ {"id": "emv", "n": "Emvolon", "m": "EV", "y": 2021, "t": 4, "s": "en", "k": "Researcher-founded, licensed IP", "b": ["E19"], "lab": "MIT Energy Initiative / Plasma Science and Fusion Center (Bromberg)", "p": "Emmanuel Kasseris (MIT Energy Initiative researcher, CEO); Leslie Bromberg (MIT researcher, chief scientist)", "pr": "", "d": "Converts waste methane into carbon-negative fuels.", "src": "https://www.businesswire.com/news/home/20241112512217/en/Emvolon-Reaches-Commercial-and-Technical-Milestones-to-Help-Hard-to-Abate-Industries-Power-the-Global-Economy-While-Eliminating-Emissions", "v": 1, "nw": 1},
+ {"id": "found", "n": "Found Energy", "m": "FE", "y": 2022, "t": 4, "s": "en", "k": "Alumnus-founded, licensed IP", "b": ["3"], "lab": "Mechanical Engineering (Hart lab)", "p": "Peter Godart (SB, PhD; founder); Gadi Ruschin (co-founder); PhD work with Douglas Hart (professor)", "pr": "", "d": "Aluminum fuel that releases hydrogen and heat on demand.", "src": "https://meche.mit.edu/node/4459", "v": 1, "nw": 1},
+ {"id": "neub", "n": "Neurobionics", "m": "NB", "y": 2022, "t": 4, "s": "bio", "k": "Student-founded, licensed IP", "b": ["46"], "lab": "Harvard-MIT Health Sciences and Technology; fiber neurotech (Anikeeva Bioelectronics group, inferred)", "p": "MJ Antonini (Harvard-MIT HST PhD, CEO and co-founder)", "pr": "", "d": "Hair-thin fiber implants for brain disorders.", "src": "https://techcrunch.com/2025/01/16/this-mit-spinout-wants-to-spool-hair-thin-fibers-into-patients-brains", "v": 1, "nw": 1},
+ {"id": "nona", "n": "Nona Technologies", "m": "NO", "y": 2022, "t": 4, "s": "en", "k": "Student and postdoc-founded, licensed IP", "b": ["36", "E62"], "lab": "RLE / EECS and Biological Engineering (Han lab); J-WAFS Solutions grant", "p": "Bruce Crawford (MBA 2023, CEO); Junghyo Yoon (postdoc); Jongyoon Han (professor)", "pr": "", "d": "Low-power portable seawater desalination.", "src": "https://news.mit.edu/2025/how-j-wafs-solutions-grants-bring-research-to-market-0506", "v": 1, "nw": 1},
+ {"id": "omni", "n": "Omnipulse Biosciences", "m": "OP", "y": 2022, "t": 4, "s": "bio", "k": "Faculty co-founded", "b": ["76"], "lab": "Chemical Engineering / Koch Institute (Langer lab)", "p": "Robert Langer (Institute Professor, co-founder)", "pr": "", "d": "Single-shot injections with programmed drug release.", "src": "https://www.terrapinn.com/conference/world-vaccine-congress-europe/exhibitor-omnipulse-biosciences.stm", "v": 0, "nw": 1},
+ {"id": "opti", "n": "OptiCore", "m": "OC", "y": 2024, "t": 4, "s": "el", "k": "Postdoc and researcher-founded", "b": ["36"], "lab": "RLE / EECS; Quantum Photonics Group (Englund)", "p": "Zaijun Chen (postdoc, CEO); Ryan Hamerly (research scientist); Mengjie Yu (co-founder); advisor Dirk Englund (professor)", "pr": "", "d": "Optical processors that run AI with light.", "src": "https://yespress.io/opticore.md", "v": 1, "nw": 1},
+ {"id": "alt", "n": "Alterego", "m": "AE", "y": 2025, "t": 4, "s": "sw", "k": "Student-founded, licensed IP", "b": ["E15"], "lab": "Media Lab, Fluid Interfaces group (Maes)", "p": "Arnav Kapur (Media Lab PhD student, inventor and CEO); Max Newlon (COO, co-founder); advisor Pattie Maes (professor)", "pr": "", "d": "Wearable that reads silent speech.", "src": "https://www.media.mit.edu/projects/alterego/overview/", "v": 1, "nw": 1},
+ {"id": "axon", "n": "Artificial Axon Labs", "m": "AX", "y": 2022, "t": 4, "s": "bio", "k": "Research-scientist-founded, licensed IP", "b": ["13"], "lab": "Materials Science and Engineering; Deshpande Center 2023", "p": "Anna Jagielska (DMSE research scientist, founder and CEO); work with Krystyn Van Vliet (professor, inferred)", "pr": "", "d": "3D-printed artificial axons for remyelination drug screening.", "src": "https://ilp.mit.edu/node/51289", "v": 1, "nw": 1},
+ {"id": "atq", "n": "Atlantic Quantum", "m": "AQ", "y": 2022, "t": 3, "s": "el", "k": "Faculty and student-founded, licensed IP", "b": ["36"], "lab": "EECS / Physics; Engineering Quantum Systems group (EQuS) in RLE; Chalmers University", "p": "William Oliver (professor); Bharath Kannan and Tim Menke (grad students); Simon Gustavsson (principal research scientist); Youngkyu Sung (PhD 2022); Jonas Bylander (former research scientist, Chalmers); Leon Ding; Shereen Shermak (MBA 1997)", "pr": "", "d": "Superconducting qubits; joined Google.", "src": "https://news.mit.edu/news-clip/forbes-551", "v": 1, "nw": 1},
+ {"id": "cart", "n": "Cartesian Systems", "m": "CS", "y": 2023, "t": 4, "s": "sw", "k": "Faculty and alumnus-founded, licensed IP", "b": ["E15", "32"], "lab": "Media Lab and EECS (Signal Kinetics group, Adib)", "p": "Fadel Adib (SM 2013, PhD 2017; associate professor); Isaac Perper (alum)", "pr": "", "d": "RFID spatial AI that locates every item in a store.", "src": "https://news.mit.edu/2026/cartesian-helps-retailers-track-their-products-in-real-time-0605", "v": 1, "nw": 1},
+ {"id": "elem", "n": "Elementium Materials", "m": "EL", "y": 2024, "t": 4, "s": "en", "k": "Faculty-advised, licensed IP", "b": ["3", "13", "18"], "lab": "Mechanical Engineering / DMSE / Chemistry (Shao-Horn, Li, Johnson labs)", "p": "Matthew Dawson (CEO, not MIT); Gustavo Marques Hobold (MIT PhD, CTO); advisors Yang Shao-Horn, Ju Li, Jeremiah Johnson (professors)", "pr": "", "d": "Battery electrolyte for longer-lasting cells.", "src": "https://greentownlabs.com/members/elementium-materials-inc/", "v": 1, "nw": 1},
+ {"id": "eva", "n": "Eva Technology", "m": "EA", "y": 2023, "t": 4, "s": "el", "k": "Alumnus-founded, licensed IP", "b": ["36"], "lab": "EECS / MTL analog protonic AI hardware (del Alamo group, inferred)", "p": "Murat Onen (MIT PhD, founder); Marco Turchetti (co-founder, device research)", "pr": "", "d": "Analog chips for AI training.", "src": "https://activate.org/eva-technology-corp", "v": 1, "nw": 1},
+ {"id": "kano", "n": "Kano Therapeutics", "m": "KA", "y": 2021, "t": 4, "s": "bio", "k": "Faculty, postdoc and MBA-founded", "b": ["16", "E62"], "lab": "Biological Engineering (Bathe BioNanoLab, Laboratory for Nucleic Acid Nanotechnology)", "p": "Floris Engelhardt (postdoc, CEO); Mark Bathe (professor); John Vroom (MBA 2022)", "pr": "", "d": "Single-stranded DNA for gene insertion.", "src": "https://news.mit.edu/2025/better-dna-material-genetic-medicine-1212", "v": 1, "nw": 1},
+ {"id": "ses", "n": "Sesame Sustainability", "m": "SE", "y": 2023, "t": 4, "s": "sw", "k": "Research-scientist and student-founded", "b": ["E19"], "lab": "MIT Energy Initiative (SESAME research group); Technology and Policy Program", "p": "Emre Gençer (MITEI principal research scientist, CEO); Paul Sizaire (TPP grad student); Jim Owens (grad student)", "pr": "", "d": "Software to model industrial decarbonization.", "src": "https://energy.mit.edu/news/decarbonizing-industry-at-scale", "v": 1, "nw": 1},
+ {"id": "aero", "n": "AeroShield", "m": "AS", "y": 2019, "t": 4, "s": "mat", "k": "Student-founded, licensed IP", "b": ["3", "E62"], "lab": "Mechanical Engineering (Wang Device Research Lab); MITEI Tata Center; Deshpande Center 2021", "p": "Elise Strobach (SM, PhD; CEO); Kyle Wilke (PhD 2019); Aaron Baskerville-Bridges (MBA/SM 2020); lab of Evelyn Wang (professor)", "pr": "", "d": "Transparent aerogel that insulates windows.", "src": "https://meche.mit.edu/news-media/affordable-high-tech-windows-comfort-and-energy-savings", "v": 1, "nw": 1},
+ {"id": "agzen", "n": "AgZen", "m": "AZ", "y": 2020, "t": 4, "s": "en", "k": "Faculty and student-founded, licensed IP", "b": ["3"], "lab": "Mechanical Engineering (Varanasi lab); J-WAFS and Tata Center support", "p": "Vishnu Jayaprakash (SM 2019, PhD 2022; CEO); Kripa Varanasi (professor, chairman)", "pr": "", "d": "Sprayers that halve pesticide use.", "src": "https://meche.mit.edu/node/3841", "v": 1, "nw": 1},
+ {"id": "avanti", "n": "Avanti Battery", "m": "AB", "y": 2021, "t": 5, "s": "en", "k": "Faculty-founded", "b": ["13"], "lab": "DMSE (Sadoway lab); aluminum-sulfur molten salt battery", "p": "Donald Sadoway (professor emeritus, founder)", "pr": "", "d": "Aluminum-sulfur grid battery; now closed.", "src": "https://www.bostonglobe.com/2022/09/26/science/speed-end-fossil-fuels-local-researchers-are-designing-cheaper-safer-battery/", "v": 1, "nw": 1},
+ {"id": "bilayer", "n": "Bilayer Therapeutics", "m": "BL", "y": 2021, "t": 4, "s": "bio", "k": "Faculty co-founded", "b": ["3", "76"], "lab": "Mechanical Engineering / Koch Institute (Traverso and Langer labs); Brigham and Women's Hospital", "p": "Thomas Collet (CEO, co-founder); Giovanni Traverso (MIT / Brigham) and Robert Langer (Institute Professor) on the team", "pr": "", "d": "Two-layer capsules for colon disease drugs.", "src": "https://informaconnect.com/biopharm-america/sponsors/bilayer-therapeutics-inc", "v": 0, "nw": 1},
+ {"id": "cache", "n": "Cache DNA", "m": "CD", "y": 2021, "t": 4, "s": "bio", "k": "Faculty and postdoc-founded, licensed IP", "b": ["16", "18"], "lab": "Biological Engineering (Bathe lab); Chemistry (Johnson lab); Harvard Business School", "p": "James Banal (postdoc, co-inventor); Mark Bathe (professor, co-inventor); Mike Becich (Harvard MBA, CEO); with Jeremiah Johnson (professor) on polymer chemistry", "pr": "", "d": "Room-temperature storage for DNA samples.", "src": "https://www.businesswire.com/news/home/20240507840568/en", "v": 1, "nw": 1},
+ {"id": "glyph", "n": "Glyphic Biotechnologies", "m": "GB", "y": 2021, "t": 4, "s": "bio", "k": "Lab spinout", "b": ["E15", "46"], "lab": "Media Lab / McGovern Institute / Biological Engineering (Boyden Synthetic Neurobiology group)", "p": "Joshua Yang (CEO, co-founder); spun out of the lab of Ed Boyden (professor)", "pr": "", "d": "Single-molecule protein sequencing.", "src": "https://www.genomeweb.com/proteomics-protein-research/6m-seed-funding-mit-spinout-glyphic-biotechnologies-building-0", "v": 1, "nw": 1},
+ {"id": "ikigai", "n": "Ikigai Labs", "m": "IK", "y": 2019, "t": 3, "s": "sw", "k": "Faculty and alumnus-founded, licensed IP", "b": ["32"], "lab": "EECS / LIDS / IDSS (Shah lab)", "p": "Devavrat Shah (professor, CEO); Vinayak Ramesh (MEng, alum)", "pr": "", "d": "Generative AI for tabular business data; acquired by Celonis.", "src": "https://alumcommunity.mit.edu/news/11550794", "v": 1, "nw": 1},
+ {"id": "inspek", "n": "InSpek", "m": "IS", "y": 2022, "t": 4, "s": "el", "k": "Lab spinout, licensed IP", "b": ["36"], "lab": "EECS / RLE (Ram Physical Optics and Electronics group); Deshpande Center 2018 project", "p": "Ivan-Lazar Bundalo (CTO); MIT inventors Rajeev Ram (professor) with Amir Atabaki, Nili Persits and others", "pr": "", "d": "Raman-on-a-chip process sensors.", "src": "https://deshpande.mit.edu/spinouts/inspek-solutions", "v": 0, "nw": 1},
+ {"id": "sana", "n": "SanaHeal", "m": "SH", "y": 2021, "t": 4, "s": "bio", "k": "Alumnus and faculty-founded", "b": ["3"], "lab": "Mechanical Engineering (Zhao Soft Active Materials lab); Deshpande Center", "p": "Hyunwoo Yuk (SM 2016, PhD 2021; CTO); Xuanhe Zhao (professor); Christoph Nabzdyk (clinician collaborator)", "pr": "", "d": "Bioadhesive tape that replaces sutures.", "src": "https://deshpande.mit.edu/projects/novel-nature-inspired-bioadhesives-for-tissue-sealing", "v": 1, "nw": 1},
+ {"id": "sitr", "n": "SiTration", "m": "SI", "y": 2020, "t": 4, "s": "mat", "k": "Alumnus and faculty-founded, licensed IP", "b": ["13"], "lab": "DMSE (Grossman group); J-WAFS, Deshpande, Sandbox, VMS", "p": "Brendan Smith (PhD 2018, CEO); Jeffrey Grossman (professor, chief scientist)", "pr": "", "d": "Silicon membranes that recover critical minerals.", "src": "https://news.mit.edu/2024/sitration-pioneering-future-materials-extraction-0702", "v": 1, "nw": 1},
+ {"id": "syntis", "n": "Syntis Bio", "m": "SY", "y": 2022, "t": 4, "s": "bio", "k": "Faculty co-founded", "b": ["76", "3"], "lab": "Chemical Engineering / Mechanical Engineering / Koch Institute (Langer and Traverso labs)", "p": "Robert Langer (Institute Professor); Giovanni Traverso (professor); Rahul Dhanda (CEO, not MIT)", "pr": "", "d": "A pill that coats the gut to mimic gastric bypass.", "src": "https://www.statnews.com/2024/06/11/biotech-syntis-bio-obesity-bob-langer/", "v": 1, "nw": 1},
+ {"id": "thio", "n": "Thiozen", "m": "TZ", "y": 2020, "t": 4, "s": "en", "k": "Student and faculty-founded, licensed IP", "b": ["16"], "lab": "Chemical Engineering (Green group)", "p": "Ryan Gillis (ChemE PhD, CEO and co-inventor); William Green (professor, co-inventor); Ajay Bawa (COO)", "pr": "", "d": "Hydrogen from hydrogen sulfide waste gas.", "src": "https://www.citybiz.co/?p=137199", "v": 1, "nw": 1},
+ {"id": "tycho", "n": "Tycho AI", "m": "TY", "y": 2022, "t": 4, "s": "rb", "k": "Faculty co-founded", "b": ["32"], "lab": "AeroAstro / LIDS (Karaman lab)", "p": "Sertac Karaman (professor, LIDS director); Thom Kenney (CEO, Army veteran)", "pr": "", "d": "Drone autonomy that works without GPS.", "src": "https://firstmark.com/story/our-investment-in-tycho-ai-building-the-future-of-resilient-autonomy/", "v": 1, "nw": 1},
+ {"id": "suono", "n": "Suono Bio", "m": "SB", "y": 2018, "t": 4, "s": "bio", "k": "Faculty and alumnus-founded", "b": ["16", "76"], "lab": "Chemical Engineering / Koch Institute (Langer and Traverso labs); Deshpande Center 2011 project; MIT $100K", "p": "Carl Schoellhammer (PhD 2015, CTO); Robert Langer (Institute Professor); Giovanni Traverso (professor); Daniel Blankschtein (professor, discovery); Amy Schulman (Polaris)", "pr": "", "d": "Ultrasound that pushes drugs into the GI tract.", "src": "https://news.mit.edu/2021/suono-bio-drug-delivery-ultrasound-0720", "v": 1, "nw": 1},
+ {"id": "sync", "n": "Sync Computing", "m": "SC", "y": 2019, "t": 4, "s": "sw", "k": "Lincoln Lab staff spinout, licensed IP", "b": ["LL"], "lab": "MIT Lincoln Laboratory (Advanced Materials and Microsystems); Activate fellows", "p": "Jeff Chou (CEO); Suraj Bramhavar (CTO); both former Lincoln Laboratory scientists", "pr": "", "d": "Automatic tuning of cloud data jobs.", "src": "https://federallabs.org/flc-highlights/awards/sync-computing-b7b7b7204ea37cd1752022d08d9c6361", "v": 1, "nw": 1},
+ {"id": "tome", "n": "Tome Biosciences", "m": "TO", "y": 2021, "t": 4, "s": "bio", "k": "Researcher-founded, licensed IP", "b": ["46"], "lab": "McGovern Institute (Abudayyeh-Gootenberg lab, PASTE technology); HST / IMES", "p": "Omar Abudayyeh (HST PhD 2018) and Jonathan Gootenberg, both former McGovern Institute investigators; Rahul Kakkar (CEO)", "pr": "", "d": "Programmable insertion of whole genes.", "src": "https://www.biospace.com/tome-biosciences-launches-with-over-200-million-in-funding-to-advance-programmable-genomic-integration-platform", "v": 1, "nw": 1},
+ {"id": "vita", "n": "VitaKey", "m": "VK", "y": 2018, "t": 4, "s": "bio", "k": "Faculty and research-scientist-founded", "b": ["76"], "lab": "Koch Institute (Langer lab)", "p": "Ana Jaklenec (Koch Institute principal investigator, founder, co-inventor); Robert Langer (Institute Professor, co-founder); Aaron Anselmo (former postdoc, CSO)", "pr": "", "d": "Encapsulated nutrients that survive cooking and storage.", "src": "https://news.mit.edu/2022/vitamin-a-deficiency-microparticles-1212", "v": 1, "nw": 1},
+ {"id": "window", "n": "Window Therapeutics", "m": "WT", "y": 2019, "t": 4, "s": "bio", "k": "Alumnus-founded, licensed IP", "b": ["18"], "lab": "Chemistry (Johnson lab); Deshpande Center; delta v", "p": "Yivan Jiang (Chemistry PhD 2019, founder); technology from Jeremiah Johnson (professor)", "pr": "", "d": "Polymer drug conjugates from the Johnson lab.", "src": "https://www.1stoncology.com/blog/?p=70755", "v": 1, "nw": 1},
+ {"id": "xibus", "n": "Xibus Systems", "m": "XB", "y": 2018, "t": 4, "s": "bio", "k": "Faculty-founded, licensed IP", "b": ["18"], "lab": "Chemistry (Swager group); J-WAFS spinout", "p": "Timothy Swager (professor, founder); Peter Antoinette (CEO)", "pr": "", "d": "Rapid detection of foodborne bacteria.", "src": "https://jwafs.mit.edu/news/2022/j-wafs-spinout-company-reveals-new-food-safety-technology", "v": 1, "nw": 1},
+ {"id": "dmat", "n": "Dmat", "m": "DM", "y": 2021, "t": 4, "s": "mat", "k": "Faculty co-founded, licensed IP", "b": ["1"], "lab": "Civil and Environmental Engineering (Masic lab, Roman concrete)", "p": "Admir Masic (associate professor, co-founder); Paolo Sabatini (CEO, co-founder)", "pr": "", "d": "Self-healing concrete inspired by ancient Rome.", "src": "https://news.mit.edu/2026/startup-dmat-brings-ancient-roman-concrete-technology-0819", "v": 1, "nw": 1},
+ {"id": "humz", "n": "Humanyze", "m": "HU", "y": 2010, "t": 3, "s": "sw", "k": "Student and faculty-founded", "b": ["E15"], "lab": "Media Lab, Human Dynamics group (Pentland)", "p": "Ben Waber, Daniel Olguin, Taemie Kim, Tuomas Jaanu (Media Lab PhD students); Alex \"Sandy\" Pentland (professor)", "pr": "", "d": "Sociometric badges and people analytics.", "src": "https://en.wikipedia.org/wiki/Humanyze", "v": 1, "nw": 1},
+ {"id": "cogito", "n": "Cogito", "m": "CG", "y": 2007, "t": 3, "s": "sw", "k": "Student and faculty-founded", "b": ["E15", "E62"], "lab": "Media Lab, Human Dynamics group; MIT Sloan", "p": "Joshua Feast (Sloan student, CEO); Alex \"Sandy\" Pentland (professor)", "pr": "", "d": "Real-time voice analytics for call centers.", "src": "https://news.mit.edu/2016/startup-cogito-voice-analytics-call-centers-ptsd-0120", "v": 1, "nw": 1},
+ {"id": "empat", "n": "Empatica", "m": "EM", "y": 2013, "t": 3, "s": "bio", "k": "Faculty co-founded", "b": ["E15"], "lab": "Media Lab, Affective Computing group (Picard)", "p": "Rosalind Picard (professor, chief scientist); Matteo Lai, Simone Tognetti, Maurizio Garbarino (co-founders)", "pr": "", "d": "FDA-cleared smartwatch for seizure alerts.", "src": "https://www.media.mit.edu/people/bio_picard.html", "v": 1, "nw": 1},
+ {"id": "ginger", "n": "Ginger.io", "m": "GI", "y": 2010, "t": 3, "s": "bio", "k": "Student and faculty-founded", "b": ["E15", "E62"], "lab": "Media Lab, Human Dynamics group; MIT Sloan", "p": "Anmol Madan (Media Lab PhD); Karan Singh (Sloan MBA); Alex \"Sandy\" Pentland (professor); Ryan O'Toole", "pr": "", "d": "Smartphone-sensing mental health care; merged with Headspace.", "src": "https://www.tedmed.com/person/anmol-madan", "v": 1, "nw": 1},
+ {"id": "jibo", "n": "Jibo", "m": "JI", "y": 2012, "t": 5, "s": "rb", "k": "Faculty-founded", "b": ["E15"], "lab": "Media Lab, Personal Robots group (Breazeal)", "p": "Cynthia Breazeal (professor, SM 1993, ScD 2000)", "pr": "", "d": "Social robot for the home; wound down.", "src": "https://computerhistory.org/profile/cynthia-breazeal/", "v": 1, "nw": 1},
+ {"id": "lbits", "n": "littleBits", "m": "LB", "y": 2011, "t": 3, "s": "el", "k": "Alumna-founded", "b": ["E15"], "lab": "Media Lab, Computing Culture group (Csikszentmihalyi); How to Make Almost Anything class", "p": "Ayah Bdeir (SM 2006, founder and CEO)", "pr": "", "d": "Magnetic electronic building blocks; acquired by Sphero.", "src": "https://news.mit.edu/2014/power-of-electronics-to-the-people-0115", "v": 1, "nw": 1},
+ {"id": "harm", "n": "Harmonix", "m": "HX", "y": 1995, "t": 2, "s": "sw", "k": "Student-founded", "b": ["E15"], "lab": "Media Lab, Opera of the Future / Hyperinstruments (Tod Machover)", "p": "Alex Rigopulos (SB 1992, SM 1994); Eran Egozy (SB 1993, SM 1995)", "pr": "", "d": "Guitar Hero and Rock Band.", "src": "https://news.mit.edu/2021/harmonix-music-gameplay-1214", "v": 1, "nw": 1},
+ {"id": "oblong", "n": "Oblong Industries", "m": "OB", "y": 2006, "t": 3, "s": "sw", "k": "Alumnus-founded", "b": ["E15"], "lab": "Media Lab, Tangible Media group (Ishii) and earlier Media Lab graphics research", "p": "John Underkoffler (SB 1988, SM 1991, PhD 1999; CEO)", "pr": "", "d": "Gesture interfaces behind Minority Report.", "src": "https://news.mit.edu/2014/startup-oblong-industries-gesture-control-interface-0905", "v": 1, "nw": 1},
+ {"id": "opsp", "n": "OpenSpace", "m": "OS", "y": 2017, "t": 3, "s": "sw", "k": "Alumni-founded", "b": ["E15"], "lab": "Media Lab (Cognitive Machines group, Deb Roy; inferred from DeCamp and Fleischman theses)", "p": "Jeevan Kalanithi (SM 2007, CEO); Philip DeCamp; Michael Fleischman (Media Lab grad students)", "pr": "", "d": "360-degree jobsite capture for construction.", "src": "https://news.mit.edu/2021/360-degree-transparency-construction-sites-made-simple-0831", "v": 1, "nw": 1},
+ {"id": "optr", "n": "Optimus Ride", "m": "OR", "y": 2015, "t": 3, "s": "rb", "k": "Faculty, alumni and student-founded", "b": ["E15", "32", "9", "E62"], "lab": "Media Lab City Science (Smart Cities, CityCar); AeroAstro / LIDS (Karaman); CSAIL (Huang); DUSP and Sloan", "p": "Ryan Chin (SM 2000, SM 2004, PhD 2012); Ramiro Almeida (Media Lab visiting scholar); Sertac Karaman (professor); Albert Huang (SM 2005, PhD 2010); Jenny Larios Berlin (MCP 2014, MBA 2015)", "pr": "", "d": "Self-driving shuttles; acquired by Magna.", "src": "https://dusp.mit.edu/node/314", "v": 1, "nw": 1},
+ {"id": "tulip", "n": "Tulip Interfaces", "m": "TU", "y": 2014, "t": 3, "s": "sw", "k": "Alumni and faculty-founded", "b": ["E15"], "lab": "Media Lab, Fluid Interfaces group (Maes)", "p": "Natan Linder (SM, PhD, CEO); Rony Kubat (alum); Pattie Maes (professor)", "pr": "", "d": "No-code apps for factory floors.", "src": "https://www.media.mit.edu/people/linder/updates/", "v": 1, "nw": 1},
+ {"id": "wise", "n": "Wise Systems", "m": "WS", "y": 2014, "t": 3, "s": "sw", "k": "Student-founded (class project)", "b": ["E15"], "lab": "Media Lab, Development Ventures class and Human Dynamics group; Center for Transportation and Logistics", "p": "Chazz Sims (SB 2013, SM 2014, CEO); Layla Shaikley (SM 2013); Ali Kamil (SB 2016); Jemel Derbali (Harvard)", "pr": "", "d": "AI dispatch and routing for delivery fleets.", "src": "https://news.mit.edu/2021/wise-systems-dispatch-routing-1013", "v": 1, "nw": 1},
+ {"id": "overjet", "n": "Overjet", "m": "OV", "y": 2018, "t": 3, "s": "bio", "k": "Alumna-founded", "b": ["32"], "lab": "EECS / CSAIL; Media Lab (E14 Fund backing); Harvard Innovation Labs", "p": "Wardah Inam (SM, PhD 2016; CSAIL postdoc; CEO), with Harvard dentists", "pr": "", "d": "AI that reads dental X-rays.", "src": "https://news.mit.edu/2022/overjet-dental-artificial-intelligence-0624", "v": 0, "nw": 1},
+ {"id": "akkio", "n": "Akkio", "m": "AI", "y": 2019, "t": 4, "s": "sw", "k": "Alumnus co-founded", "b": ["E15"], "lab": "Media Lab (Wisneski, Tangible Media era alum)", "p": "Craig Wisneski (SB 1997, SM 1999 Media Lab); Jon Reilly; Abraham Parangi; Ekin Keserer", "pr": "", "d": "No-code AI for media teams.", "src": "https://startupexchange.mit.edu/startup-features/artificial-intelligence-daily-business-analyses", "v": 0, "nw": 1},
+ {"id": "scratch", "n": "Scratch Foundation", "m": "SF", "y": 2013, "t": 2, "s": "sw", "k": "Faculty-founded nonprofit", "b": ["E15"], "lab": "Media Lab, Lifelong Kindergarten group (Resnick)", "p": "Mitchel Resnick (SM 1988, PhD 1992; professor); David Siegel (Two Sigma)", "pr": "", "d": "Funds Scratch, the most used coding platform for kids.", "src": "https://scratchfoundation.org/our-story", "v": 1, "nw": 1},
+ {"id": "zebra", "n": "Zebra Medical Vision", "m": "ZM", "y": 2014, "t": 3, "s": "bio", "k": "Student co-founded", "b": ["E15"], "lab": "Media Lab (Toledano)", "p": "Eyal Toledano (Media Lab master's student, CTO); Eyal Gura (not MIT); Elad Benjamin", "pr": "", "d": "AI radiology; acquired by Nanox.", "src": "https://datainnovation.org/2017/06/5qs-for-eyal-toledano-co-founder-of-zebra-medical-vision/", "v": 1, "nw": 1}
+];
+
+const svg=document.getElementById('map'),ns='http://www.w3.org/2000/svg';
+const st={tiers:new Set([1,2,3,4,5]),yr:2026,her:true,sel:null,bsel:null};
+const R=t=>({1:14,2:12,3:10.5,4:9,5:8}[t]);
+const ctr=id=>{const b=B.find(o=>o.id===id);return{x:b.x+b.w/2,y:b.y+b.h/2,b}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const visible=v=>st.tiers.has(v.t)&&(v.h?st.her:v.y<=st.yr);
+const CAP=6;
+function pos(vis){const m={};B.forEach(b=>m[b.id]=[]);vis.forEach(v=>v.b.forEach(id=>m[id].push(v)));const p={},extra={};
+ Object.entries(m).forEach(([id,list])=>{list.sort((a,c)=>a.t-c.t||a.y-c.y);let show=list;
+  if(list.length>CAP){show=list.slice(0,CAP-1);const s=list.find(v=>v.id===st.sel);if(s&&!show.includes(s))show[show.length-1]=s;extra[id]=list.length-show.length}
+  const c=ctr(id),per=3,slots=show.length+(extra[id]?1:0);
+  for(let i=0;i<slots;i++){const row=Math.floor(i/per),inRow=Math.min(per,slots-row*per),col=i%per,off=(col-(inRow-1)/2)*26,xy={x:c.x+off,y:c.b.y-14-8-row*28};
+   if(i<show.length)p[show[i].id+'@'+id]=xy;else extra[id]={n:extra[id],...xy}}});
+ return {p,extra}}
+let P;
+function base(){
+ let h=`<rect x="0" y="0" width="1000" height="640" fill="var(--panel)"/>`;h+=`<text x="88" y="98" font-size="11.5" text-anchor="middle" fill="var(--muted)">off-campus</text>`;
+ h+=`<path d="M0 560 C220 540 420 560 600 548 S880 520 1000 500 L1000 640 L0 640Z" fill="var(--river)"/>`;
+ h+=`<text x="110" y="606" font-size="15" fill="var(--muted)" font-style="italic">Charles River</text>`;
+ h+=`<path d="M352 0 L372 640" stroke="var(--street)" stroke-width="18"/><text x="338" y="70" font-size="13" fill="var(--muted)" transform="rotate(86 338 70)">Massachusetts Avenue</text>`;
+ h+=`<path d="M0 530 C300 515 600 530 1000 470" stroke="var(--street)" stroke-width="12" fill="none"/><text x="784" y="494" font-size="12" fill="var(--muted)">Memorial Drive</text>`;
+ h+=`<path d="M392 410 H730" stroke="var(--brick)" stroke-width="2" stroke-dasharray="2 4" opacity=".6"/><text x="455" y="452" font-size="11.5" fill="var(--brick)">Infinite Corridor</text>`;
+ h+=`<text x="880" y="180" font-size="15" font-weight="700" fill="var(--muted)">Kendall Square</text>`;
+ h+=`<text x="220" y="372" font-size="13" fill="var(--muted)">West Campus</text>`;
+ h+=`<rect x="476" y="446" width="88" height="76" rx="4" fill="none" stroke="var(--bldgEdge)" stroke-dasharray="3 3"/><text x="520" y="486" font-size="11.5" text-anchor="middle" fill="var(--muted)">Killian Ct</text>`;
+ B.forEach(b=>{const n=V.filter(v=>v.b.includes(b.id)).length,on=st.bsel===b.id;h+=`<g class="bldg" data-b="${b.id}" tabindex="0" role="button" aria-label="${esc(b.n)}, ${n} ventures"><title>${esc(b.n)}: ${n} venture${n===1?'':'s'}</title><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="4" fill="${on?'var(--bldgOn)':'var(--bldg)'}" stroke="${on?'var(--ink)':'var(--bldgEdge)'}" stroke-width="${on?2:1}"/><text x="${b.x+b.w/2}" y="${b.y+b.h/2+4}" font-size="12" font-weight="700" text-anchor="middle" fill="var(--ink)">${esc(b.id)}</text></g>`});
+ const dome=ctr('10');h+=`<circle cx="${dome.x}" cy="${dome.y-6}" r="9" fill="none" stroke="var(--bldgEdge)"/>`;
+ return h}
+function draw(){
+ let h=base();
+ const vis=V.filter(visible);const PP=pos(vis);P=PP.p;
+ vis.filter(v=>v.b.length>1).forEach(v=>v.b.slice(1).forEach(bb=>{const a=P[v.id+'@'+v.b[0]],c=P[v.id+'@'+bb];if(!a||!c)return;const dx=c.x-a.x,dy=c.y-a.y,L=Math.hypot(dx,dy)||1,k=Math.min(90,L*.35),mx=(a.x+c.x)/2+(-dy/L)*k,my=(a.y+c.y)/2+(dx/L)*k;
+  const dim=(st.sel&&st.sel!==v.id)||(st.bsel&&!v.b.includes(st.bsel))?' dim':'';h+=`<path class="link${dim}" d="M${a.x} ${a.y} Q${mx} ${my} ${c.x} ${c.y}" fill="none" stroke="${S[v.s][1]}" stroke-width="3" opacity=".85"/>`}));
+ vis.forEach(v=>v.b.forEach(id=>{const p=P[v.id+'@'+id];if(!p)return;const r=R(v.t),col=S[v.s][1];const dim=(st.sel&&st.sel!==v.id)||(st.bsel&&!v.b.includes(st.bsel))?' dim':'';const on=st.sel===v.id;
+  h+=`<g class="vicon${dim}" data-id="${v.id}" tabindex="0" role="button" aria-label="${esc(v.n)}, ${T[v.t]}" ${v.t===5?'opacity=".45"':''}><title>${esc(v.n)}, ${v.y}, ${T[v.t]}</title>`;
+  if(on)h+=`<circle cx="${p.x}" cy="${p.y}" r="${r+6}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+  h+=`<line x1="${p.x}" y1="${p.y+r}" x2="${p.x}" y2="${p.y+14}" stroke="${col}" stroke-width="1.5"/>`;
+  h+=`<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${col}" stroke="var(--panel)" stroke-width="2" ${v.leg?'stroke-dasharray="3 2"':''}/>`;
+  if(v.t===1)h+=`<circle cx="${p.x}" cy="${p.y}" r="${r+3}" fill="none" stroke="${col}" stroke-width="1.5" ${v.leg?'stroke-dasharray="3 2"':''}/>`;
+  h+=`<text x="${p.x}" y="${p.y+3.5}" font-size="${r>11?10.5:9}" font-weight="700" text-anchor="middle" fill="#fff" pointer-events="none">${esc(v.m)}</text></g>`}));
+ Object.entries(PP.extra).forEach(([id,e])=>{const dim=st.bsel&&st.bsel!==id?' dim':'';h+=`<g class="more vicon${dim}" data-more="${id}" tabindex="0" role="button" aria-label="${e.n} more ventures in ${esc(id)}"><title>${e.n} more: select the building for the full list</title><circle cx="${e.x}" cy="${e.y}" r="11" fill="var(--panel)" stroke="var(--muted)" stroke-width="1.5"/><text x="${e.x}" y="${e.y+3.5}" font-size="9.5" font-weight="700" text-anchor="middle" fill="var(--ink)" pointer-events="none">+${e.n}</text></g>`});
+ svg.innerHTML=h;
+ legend(vis);profile()}
+function legend(vis){
+ const L=document.getElementById('legend');const sorted=[...V].sort((a,b)=>a.y-b.y);
+ L.innerHTML=sorted.map(v=>{const shown=vis.includes(v);return `<li data-id="${v.id}" tabindex="0" class="${st.sel===v.id?'on':''}${shown?'':' dim'}"><span class="badge" style="background:${S[v.s][1]}">${esc(v.m)}</span><span class="nm">${esc(v.n)}<small>${esc(v.b.join(' + '))}</small></span><span class="meta">${v.y} ${tierTag(v.t,false)}</span></li>`}).join('')}
+function profile(){
+ const el=document.getElementById('profile');const v=V.find(o=>o.id===st.sel);
+ if(!v&&st.bsel){const b=B.find(o=>o.id===st.bsel),all=V.filter(o=>o.b.includes(b.id)).sort((a,c)=>a.y-c.y),shown=all.filter(visible),shared=all.filter(o=>o.b.length>1).length;
+  const tech=o=>o.d.split(/(?<=\.)\s/)[0];
+  el.innerHTML=`<p class="eyebrow">Building ${esc(b.id)}</p><h2>${esc(b.n)}</h2><p><strong>${all.length} startup${all.length===1?'':'s'}</strong> and the technolog${all.length===1?'y':'ies'} behind them left this building${shown.length<all.length?` (${shown.length} match the current filters)`:''}. ${shared?`${shared} also drew on another building.`:''}</p>`+
+  (all.length?`<ol class="blist">${all.map(o=>`<li data-id="${o.id}" tabindex="0" class="${visible(o)?'':'dim'}"><span class="badge" style="background:${S[o.s][1]}">${esc(o.m)}</span><span><b>${esc(o.n)}</b> <small>${o.y} · ${T[o.t]} · ${esc(S[o.s][0])}</small><br><small>${esc(tech(o))}</small></span></li>`).join('')}</ol>`:'<p>No ventures recorded here yet.</p>')+
+  `<p style="margin-top:10px"><button class="chip" id="clr">Show all</button></p>`;
+  document.getElementById('clr').addEventListener('click',()=>{st.bsel=null;draw()});return}
+ if(!v){const n=V.filter(visible).length,x=V.filter(o=>visible(o)&&o.b.length>1).length;
+  el.innerHTML=`<h2>${n} ventures on the map</h2><p>${x} drew on more than one building and are joined by a line. Select a building to see every startup that left it, or a badge for its origin story.</p>`;return}
+ el.innerHTML=`<h2>${esc(v.n)}</h2><p>${esc(v.d)}</p><dl><dt>Founded</dt><dd>${v.y}</dd><dt>Scale</dt><dd>${tierTag(v.t)}<br><small style="color:var(--muted)">${v.t<5?"Or by technology impact: "+TD[v.t][1].replace(/^or /,""):"Kept on the map for the lessons it holds"}</small></dd><dt>Sector</dt><dd>${esc(S[v.s][0])}</dd><dt>Connection</dt><dd>${esc(v.k)}</dd><dt>Origin</dt><dd>${esc(v.lab)}</dd><dt>Buildings</dt><dd>${esc(v.b.map(id=>B.find(o=>o.id===id).n).join('; '))}</dd><dt>People</dt><dd>${esc(v.p)}</dd>${v.pr?`<dt>Programs</dt><dd>${esc(v.pr)}</dd>`:''}<dt>Status</dt><dd>${v.v?'Founders and departments sourced':'To verify (lab partly inferred)'}${v.nw?' · from the registry':''}${v.src?` · <a href="${esc(v.src)}" target="_blank" rel="noopener">source</a>`:''}</dd></dl><p style="margin-top:10px"><button class="chip" id="clr">Show all</button></p>`;
+ document.getElementById('clr').addEventListener('click',()=>{st.sel=null;draw()})}
+function select(id){st.sel=st.sel===id?null:id;st.bsel=null;draw()}
+function selectB(id){st.bsel=st.bsel===id?null:id;st.sel=null;draw();document.getElementById('profile').scrollIntoView({block:'nearest',behavior:'smooth'})}
+svg.addEventListener('click',e=>{const mo=e.target.closest('.more');if(mo){selectB(mo.dataset.more);return}const g=e.target.closest('.vicon'),b=e.target.closest('.bldg');if(g)select(g.dataset.id);else if(b)selectB(b.dataset.b);else if(st.sel||st.bsel){st.sel=null;st.bsel=null;draw()}});
+svg.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const mo=e.target.closest('.more');if(mo){e.preventDefault();selectB(mo.dataset.more);return}const g=e.target.closest('.vicon'),b=e.target.closest('.bldg');if(g){e.preventDefault();select(g.dataset.id)}else if(b){e.preventDefault();selectB(b.dataset.b)}});
+document.getElementById('profile').addEventListener('click',e=>{const li=e.target.closest('.blist li');if(li)select(li.dataset.id)});
+document.getElementById('profile').addEventListener('keydown',e=>{const li=e.target.closest('.blist li');if(li&&(e.key==='Enter'||e.key===' ')){e.preventDefault();select(li.dataset.id)}});
+const L=document.getElementById('legend');
+L.addEventListener('click',e=>{const li=e.target.closest('li');if(li)select(li.dataset.id)});
+L.addEventListener('keydown',e=>{const li=e.target.closest('li');if(li&&(e.key==='Enter'||e.key===' ')){e.preventDefault();select(li.dataset.id)}});
+const cnt={};V.forEach(v=>cnt[v.t]=(cnt[v.t]||0)+1);
+const ts=document.getElementById('tiersel');
+ts.innerHTML=`<option value="all">All ventures (${V.length})</option>`+[1,2,3,4,5].filter(t=>cnt[t]).map(t=>`<option value="${t}">${T[t]} (${cnt[t]})</option>`).join('')+`<option value="live">All operating, excluding closed (${V.length-(cnt[5]||0)})</option>`;
+ts.addEventListener('change',()=>{const v=ts.value;st.tiers=new Set(v==='all'?[1,2,3,4,5]:v==='live'?[1,2,3,4]:[+v]);draw()});
+const yr=document.getElementById('yr'),yv=document.getElementById('yrv');
+yr.addEventListener('input',()=>{st.yr=+yr.value;yv.textContent=yr.value;draw()});
+const her=document.getElementById('heritage');
+her.addEventListener('click',()=>{st.her=!st.her;her.setAttribute('aria-pressed',st.her);draw()});
+document.getElementById('tiertable').innerHTML=[1,2,3,4,5].map(t=>{const d=2*R(t);return `<tr><td><i class="sz${t===1?' ring':''}${t===5?' x':''}" style="width:${d}px;height:${d}px"></i></td><td><b>${tierTag(t)}</b><span class="d">${t<5?"Or by technology impact: "+TD[t][1].replace(/^or /,""):"Kept on the map for the lessons it holds"}.</span></td></tr>`}).join('');
+document.getElementById('key').innerHTML=Object.values(S).map(([n,c])=>`<span><i class="dot" style="background:${c}"></i>${esc(n)}</span>`).join('');
+draw();
+}
+</script>
+</body>
+</html>
