@@ -1,4 +1,4 @@
-# MIT Innovation Atlas (MVP)
+# MIT Mycelium (MVP)
 
 Interactive map of where MIT ventures were born on campus, drawn on real MIT building footprints. Open `index.html` in a browser.
 
